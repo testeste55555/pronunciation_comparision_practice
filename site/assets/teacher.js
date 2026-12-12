@@ -156,6 +156,7 @@ window.addEventListener('pagehide', () => {
 function renderTeacherInfo() {
   const { sound, profile, candidate, japanese } = getCurrentModels();
   reviewSound(sound);
+  document.querySelector('#openAtlas').href = 'atlas.html#' + sound.id;
   elements.profileWarning.textContent = `${profile.warning} ${sound.note}`;
   elements.modelNote.textContent = `${ANATOMY_MODEL_STATUS.description} 現在の座標はUIとアニメーション構造の検証値であり、授業提示・発音診断には使用できません。`;
 

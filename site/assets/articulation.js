@@ -1,0 +1,291 @@
+// All dimensions are illustrative model units. X posterior, Y superior, Z lateral.
+// See docs/ARTICULATION_3D.md. These coordinates are not traced patient data.
+const pi=Math.PI, {sin,cos,abs,exp,sqrt,min,max}=Math;
+const pow=(x,k)=>Math.sign(x)*Math.pow(abs(x),k);
+const bump=(x,c,r)=>exp(-(((x-c)/r)**2));
+const mix=(a,b,t)=>a+(b-a)*t;
+function curve(rows,t) {
+  const n=rows.length-1, i=min(n-1,Math.floor(t*n)), u=t*n-i;
+  return rows[i].map((b,j)=>{
+    const a=rows[max(i-1,0)][j], c=rows[i+1][j], d=rows[min(i+2,n)][j];
+    return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)));
+  });
+}
+const palette={
+  tongue:['舌','db5964','a3394d'], lip:['唇','bf4653','873346'],
+  teeth:['歯','fff3d8','e0cdb1'], gum:['歯ぐき','d3857c','ae635e'],
+  roof:['硬口蓋','ebac82','f4cca4'], soft:['軟口蓋・口蓋垂','ce7879','a44a58'],
+  throat:['咽頭後壁','ac6168','814456'], floor:['口腔底','b86671','8b4555']
+};
+// Closed sweeps. Each station has a contour, and two additional triangles
+// per interval seal the midline of a sectioned structure.
+function solid(part,name,n,m,fn,cut=false) {
+  const pos=[],tri=[],caps=[];
+  const k=cut?m+1:m;
+  for(let i=0;i<=n;i++){
+    for(let j=0;j<k;j++){
+      let v=fn(i/n,j/m*(cut?pi:2*pi));
+      if(cut&&(j===0||j===m))v[2]=({floor:-.19,throat:-.24,tongue:0,roof:0,soft:name==='口蓋垂'?-.13:0})[part]||0;
+      pos.push(...v);
+      if(i===0||j===m)continue;
+      const a=(i-1)*k+j,b=(i-1)*k+(j+1)%k;
+      tri.push(a,b,b+k,a,b+k,a+k);
+    }
+    if(i>0&&cut){const a=(i-1)*k;caps.push(a+m,a,a+k,a+m,a+k,a+m+k)}
+  }
+  for(const i of [0,n]){
+    const center=pos.length/3;
+    for(let d=0;d<3;d++){
+      let sum=0;for(let j=0;j<k;j++)sum+=pos[3*(i*k+j)+d];
+      pos.push(sum/k);
+    }
+    for(let j=0;j<k;j++){
+      const a=i*k+j,b=i*k+(j+1)%k;
+      if(i===n)tri.push(center,a,b);else tri.push(center,b,a);
+    }
+  }
+  const p=new Float32Array(pos),norm=new Float32Array(p.length);
+  const face=(a,b,c)=>{
+    const u=p[b]-p[a],v=p[b+1]-p[a+1],w=p[b+2]-p[a+2];
+    const x=p[c]-p[a],y=p[c+1]-p[a+1],z=p[c+2]-p[a+2];
+    return [v*z-w*y,w*x-u*z,u*y-v*x];
+  };
+  let volume=0;
+  for(const f of [tri,caps])for(let i=0;i<f.length;i+=3){
+    const a=3*f[i],v=face(a,3*f[i+1],3*f[i+2]);
+    volume+=v[0]*p[a]+v[1]*p[a+1]+v[2]*p[a+2];
+  }
+  if(volume<0)for(const f of [tri,caps])for(let i=0;i<f.length;i+=3)[f[i],f[i+1]]=[f[i+1],f[i]];
+  for(let i=0;i<tri.length;i+=3){
+    const a=3*tri[i],b=3*tri[i+1],c=3*tri[i+2],f=face(a,b,c);
+    for(const h of [a,b,c])for(let j=0;j<3;j++)norm[h+j]+=f[j];
+  }
+  for(let h=0;h<norm.length;h+=3){
+    let l=Math.hypot(norm[h],norm[h+1],norm[h+2])||1;
+    for(let j=0;j<3;j++)norm[h+j]/=l;
+  }
+  return {part,name,p,norm,idx:new Uint16Array(tri),cap:new Uint16Array(caps)};
+}
+const vault=[[2,11.3,26,6],[6,10.5,29,12],[11,11.8,31,16],[19,16,33,20],[30,19.6,34,23],[42,20,33,25],[52,18.7,30,23]];
+const veil=[[52,18.7,30,23],[58,17,27,21],[66,15,24,19],[73,13,22,16],[79,10,20,13],[85,8,18,10],[88,10,17,6]];
+const back=[[83,32,11,15],[85,20,11,18],[86,10,10,19],[87,-2,10,19],[88,-20,10,17],[87,-36,11,15],[85,-49,11,13]];
+const arch=[[.6,0],[.96,4],[3.3,11.3],[8.2,16.7],[15,20],[22,22],[31,24],[41.4,25.1],[48,25.4]];
+const crowns=[[7.9,5.6],[6.7,6.1],[7.3,7],[7,8.5],[6.9,9.2],[10,10.4],[10.1,10.3]];
+const keys={
+  shi:{start:[5,-3,0,5,12,15,13,8],hold:[6.8,-2.6,2.3,9.4,14.5,16,13,7],end:[6,-2,2,7,11.6,15.5,13.5,9],gaps:[7,5,7],jaw:[4,3,5]},
+  fu:{start:[7,-4,-2,1,4,8,11,10],hold:[7,-4,-2,2,5,9,12,10],end:[7,-4,-1,3,6,10,13,11],gaps:[6,1.45,5],jaw:[6,5,6]},
+  ra:{start:[9,3,5,5,3,3,5,6],hold:[8.4,9.4,11.79,8,4,3,5,6],end:[7,-8,-6,-4,-3,-2,1,4],gaps:[10,10,17],jaw:[7,7,13]}
+};
+function posture(sound,t){
+  const k=keys[sound],idx=t<=.5?0:1,u=(1-cos(2*pi*t))/2;
+  const blend=(a,b,c)=>mix(t<=.5?a:c,b,u);
+  return {shape:k.hold.map((v,i)=>blend(k.start[i],v,k.end[i])),gap:blend(...k.gaps),jaw:blend(...k.jaw),u};
+}
+function anatomy(sound='shi',t=.5,cut=true){
+  const out=[],add=(...a)=>out.push(solid(...a)),M= cut?24:48;
+  const {shape:q,gap,jaw,u}=posture(sound,t);
+  const down=x=>jaw*(1-x/93);
+  for(const [part,label,rows] of [['roof','硬口蓋',vault],['soft','軟口蓋',veil]]){
+    add(part,label,36,M,(t,a)=>{
+      const [x,b,h,w]=curve(rows,t),s=sin(a),c=pow(cos(a),.64);
+      const dip=part==='roof'?(b-8.8)*s*s:3*s*s;
+      return [x,mix(b,h,.5+.5*c)-dip*(1-.28*c),-w*s];
+    },cut);
+  }
+  add('soft','口蓋垂',18,M,(t,a)=>{
+    const [x,y,r]=curve([[75,15,3.8],[76,10,3.6],[77,6,3.1],[77,3,2],[77,2,.35]],t);
+    return [x+r*cos(a),y,-r*sin(a)];
+  },cut);
+  add('throat','咽頭後壁',26,M,(t,a)=>{
+    let [x,y,d,w]=curve(back,t);
+    return [x+d*(1+cos(a))*.5-4*sin(a)**2,y,-w*sin(a)];
+  },cut);
+  add('floor','口腔底',30,M,(t,a)=>{
+    const [x,b,h,w]=curve([[3,-20,-14,5],[10,-27,-13,15],[26,-34,-13,22],[45,-40,-16,22],[60,-46,-23,16],[68,-48,-35,8]],t);
+    return [x,mix(b,h,(1+cos(a))/2)-down(x)*.6,-w*sin(a)];
+  },cut);
+  // Bound the raised tongue by the same palate section used in the mesh.
+  const roofLine=Array.from({length:37},(_,i)=>curve(vault,i/36));
+  function ceiling(x,z){
+    const i=roofLine.findIndex(row=>row[0]>=x);
+    if(i<1)return Infinity;
+    const a=roofLine[i-1],b=roofLine[i],u=(x-a[0])/(b[0]-a[0]);
+    function height([,lo,hi,w]){
+      const s=min(1,abs(z)/w),c=-Math.pow(1-s*s,.32);
+      return mix(lo,hi,.5+.5*c)-(lo-8.8)*s*s*(1-.28*c);
+    }
+    return mix(height(a),height(b),u);
+  }
+  const rows=[[q[0],q[1]-.7,q[1],1.7],[(q[0]+11)/2,q[1]-3.1,mix(q[1],q[2],.7)+.23,6.6],[11,q[2]-8,q[2],9],[15,-12,q[3],12],[21,-16,q[4],14.8],[32,-22,q[5],17.5],[44,-26,q[6],18],[53,-30,q[7],19],[62,-38,q[7]-7,17],[70,-47,-14,14],[74,-48,-25,10],[73,-48.5,-40,6]];
+  add('tongue','舌',64,M,(t,a)=>{
+    const [x,b,h,w]=curve(rows,t),s=sin(a),c=cos(a);
+    const groove=sound==='shi'?2.1*u*bump(x,19,11):0;
+    let y=mix(b,h,(1+pow(c,.78))/2);
+    if(c>0)y+=(groove*(1-exp(-s*s*13))+.45*(1-exp(-s*s*45)))*c;
+    const limit=ceiling(x,w*s);
+    if(y>limit-.45 && abs(s)<.96)y=min(y,limit);
+    return [x,y,-w*s];
+  },cut);
+  for(const up of [true,false]){
+    let sign=up?1:-1,lab=up?'上':'下';
+    for(const side of cut?[-1]:[-1,1]){
+      const at=t=>{let [x,z]=curve(arch,t);return [x+(up?0:2.6-x*.039),z*(up?1:.92)]};
+      function angle(t){
+        const a=at(max(0,t-.001)),b=at(min(1,t+.001));return Math.atan2(b[1]-a[1],b[0]-a[0]);
+      }
+      add('gum',lab+'歯肉'+side,50,20,(t,a)=>{
+        let [x,z]=at(t),an=angle(t),r=(4.4+2*t)*cos(a);
+        return [x-r*sin(an)-(cut?.02:0),sign*(17+8.3*sin(a))-(up?0:down(x)),side*(z+r*cos(an)*min(1,t*9)+(cut?.10:0))];
+      });
+      crowns.forEach(([width,depth],i)=>{
+        let f=(i+1)/8,[x,z]=at(f),ang=angle(f),mol=i>=3;
+        add('teeth',lab+'歯 '+side+' / '+(i+1),12,20,(t,a)=>{
+          const [b,r]=curve([[0,.58],[.055,.94],[.25,1],[.7,.91],[1,.65]],t);
+          const s=pow(sin(a),.64),c=pow(cos(a),.64);
+          const v=.49*width*r*c*(up?1:.91),w=.49*depth*r*s*(mol?1:.54+.5*t);
+          const cusp=mol?.84*sin(a*2)**2:i===2?1.5*(1-abs(c)):0;
+          return [x+v*cos(ang)-w*sin(ang)+(.5-b)*(mol?0:-1),
+          sign*(1.3+12.7*b-.045*x-cusp*(1-b)**5)-(up?0:down(x)),
+          side*(z+v*sin(ang)+w*cos(ang))];
+        });
+      });
+    }
+    const rounded=sound==='fu'?u:0, w=27-3*rounded;
+    add('gum',lab+'口腔前庭',cut?24:48,24,(t,a)=>{
+      const v=cut?t:t*2-1, z=-v*(25-2*rounded)-(cut?.06:0),f=abs(v),r=sqrt(1-.96*v*v);
+      const y=mix(9.5+gap*.25,21,(1+sin(a))/2)*r;
+      return [-6+18*f*f+3.2*r*cos(a)+.42*(y-13)+(up?0:1.5),sign*y-(up?0:gap*.37),z];
+    });
+    add('lip',lab+'唇',cut?32:64,28,(t,a)=>{
+      const v=cut?t:t*2-1,z=-v*w+(cut?.05:0),f=abs(v),r=sqrt(max(.005,1-f*f)),p=bump(f,.21,.19);
+      const mid=-.8-gap*.11,dy=(up?4.8+.98*p:5.6)*r;
+      const h=(gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
+      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3)+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
+    });
+  }
+  return out;
+}
+// Orthographic projection, depth buffer and short-range ambient occlusion.
+// No GPU feature or external viewer is required.
+function projection(w,h,yaw,pitch,zoom,focus){
+  const co=cos(yaw),sn=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  const [cx,cy,cz,span]=focus||[39,-7,0,131];
+  const scale=min(w/span,h/(span*.81))*zoom;
+  function point(x,y,z){
+    x-=cx;y-=cy;z-=cz;
+    const v=x*sn+z*co;
+    return [w*.5+(x*co-z*sn)*scale,h*.5-(y*cp-v*sp)*scale,(y*sp+v*cp)*scale];
+  }
+  function light(x,y,z){
+    const a=x*co-z*sn,b=x*sn+z*co,c=y*cp-b*sp,d=y*sp+b*cp;
+    const key=max(0,-.47*a+.65*c+.59*d),rim=max(0,.8*a+.6*c);
+    return [.65+.42*key+.13*rim+.09*c,29*max(0,-.26*a+.36*c+.897*d)**24];
+  }
+  return {point,light,scale};
+}
+function raster(meshes,cam,w,h,buf,fast=false){
+  const depth=new Float32Array(w*h).fill(-1e5),ids=new Uint8Array(w*h);
+  buf.fill(0);
+  let id=0;
+  for(const {p,norm,part,idx,cap} of meshes){
+    id++;
+    const v=new Float32Array(p.length/3*5);
+    for(let i=0,j=0;i<p.length;i+=3,j+=5){
+      v.set(cam.point(p[i],p[i+1],p[i+2]),j);
+      v.set(cam.light(norm[i],norm[i+1],norm[i+2]),j+3);
+    }
+    for(const f of [idx,cap]){
+      const section=f===cap,col=parseInt(palette[part][section?2:1],16),R=col>>16,G=(col>>8)&255,B=col&255;
+      for(let i=0;i<f.length;i+=3){
+        const a=f[i]*5,b=f[i+1]*5,c=f[i+2]*5;
+        const x=v[a],y=v[a+1],x1=v[b],y1=v[b+1],x2=v[c],y2=v[c+1];
+        const dx=x1-x,dy=y1-y,ex=x2-x,ey=y2-y,den=dx*ey-dy*ex;
+        if(abs(den)<.00001)continue;
+        const x0=max(0,Math.ceil(min(x,x1,x2))),x3=min(w-1,Math.floor(max(x,x1,x2)));
+        const y0=max(0,Math.ceil(min(y,y1,y2))),y3=min(h-1,Math.floor(max(y,y1,y2)));
+        for(let iy=y0;iy<=y3;iy++){
+          let u=((x0-x)*ey-(iy-y)*ex)/den,r=((iy-y)*dx-(x0-x)*dy)/den;
+          for(let ix=x0;ix<=x3;ix++,u+=ey/den,r-=dy/den){
+            const s=1-r-u;
+            if(s<-.0001||u<-.0001||r<-.0001)continue;
+            const j=iy*w+ix,z=s*v[a+2]+u*v[b+2]+r*v[c+2];
+            if(z<=depth[j])continue;
+            depth[j]=z;ids[j]=id;
+            const level=(iy-h*.5)/cam.scale;
+            const l=section?(1.012-.0038*level+.023*sin(ix*.05+iy*.028)+.009*cos(ix*.51-iy*.7)):s*v[a+3]+u*v[b+3]+r*v[c+3];
+            const g=section?0:s*v[a+4]+u*v[b+4]+r*v[c+4];
+            const q=j*4;
+            buf[q]=R*l+g;buf[q+1]=G*l+g;buf[q+2]=B*l+g;buf[q+3]=255;
+          }
+        }
+      }
+    }
+  }
+  if(!fast){
+    const offsets=[];
+    for(let i=0;i<20;i++){
+      const r=1+cam.scale*(i/20)**1.5*3.9;
+      offsets.push([Math.round(r*cos(i*2.4))+Math.round(r*sin(i*2.4))*w,r]);
+    }
+    for(let j=0;j<w*h;j++){
+      if(!ids[j])continue;
+      let shade=0;
+      for(let n=0;n<20;n++){
+        const d=depth[j+offsets[n][0]]-depth[j],r=offsets[n][1];
+        if(d>r*.42)shade+=min(1,d/r-.42)*max(0,1-d/(cam.scale*36));
+      }
+      const edge=ids[j+1]!==ids[j]||ids[j+w]!==ids[j];
+      const k=max(.6,1-shade*.036)*(edge?.90:1);
+      buf[4*j]*=k;buf[4*j+1]*=k*k**.16;buf[4*j+2]*=k;
+    }
+  }
+  return ids;
+}
+// Export the visible geometry as glTF 2.0 binary with named components.
+function glb(meshes){
+  const doc={asset:{version:'2.0',generator:'Articulation Lab · schematic / unreviewed'},
+    scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],accessors:[],materials:[],buffers:[],bufferViews:[]};
+  let bytes=0; const chunks=[],mats=new Map();
+  const align=n=>Math.ceil(n/4)*4;
+  function acc(array,stride,range=false){
+    const view=doc.bufferViews.length;
+    doc.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:array.byteLength,target:stride===1?34963:34962});
+    chunks.push([bytes,new Uint8Array(array.buffer,array.byteOffset,array.byteLength)]);
+    bytes+=align(array.byteLength);
+    const a={bufferView:view,componentType:stride===1?5123:5126,count:array.length/stride,type:stride===1?'SCALAR':'VEC3'};
+    if(range){
+      a.min=[Infinity,Infinity,Infinity];a.max=[-Infinity,-Infinity,-Infinity];
+      for(let j=0;j<array.length;j++){
+        const d=j%3;a.min[d]=min(a.min[d],array[j]);a.max[d]=max(a.max[d],array[j]);
+      }
+    }
+    return doc.accessors.push(a)-1;
+  }
+  function mat(key,section){
+    const [name,color,cap]=palette[key],hex=section?cap:color;
+    if(!mats.has(hex)){
+      const rgb=hex.match(/../g).map(h=>Math.pow(parseInt(h,16)/255,2.2));
+      mats.set(hex,doc.materials.push({name:name+(section?' 断面':''),doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[...rgb,1],metallicFactor:0,roughnessFactor:.65}})-1);
+    }
+    return mats.get(hex);
+  }
+  for(const {name,part,p,norm,idx,cap} of meshes){
+    const POSITION=acc(p.map(x=>x*.001),3,true);
+    const primitives=[{attributes:{POSITION,NORMAL:acc(norm,3)},indices:acc(idx,1),material:mat(part,false)}];
+    if(cap.length)primitives.push({attributes:{POSITION},indices:acc(cap,1),material:mat(part,true)});
+    const mesh=doc.meshes.push({name,primitives})-1;
+    doc.scenes[0].nodes.push(doc.nodes.push({name,mesh})-1);
+  }
+  doc.buffers.push({byteLength:bytes});
+  const json=encodeURIComponent(JSON.stringify(doc)).replace(/%([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+  const size=align(json.length),buf=new Uint8Array(28+size+bytes),v=new DataView(buf.buffer);
+  [0x46546c67,2,buf.length,size,0x4e4f534a].forEach((x,i)=>v.setUint32(4*i,x,true));
+  buf.fill(32,20,20+size);
+  for(let i=0;i<json.length;i++)buf[20+i]=json.charCodeAt(i);
+  v.setUint32(20+size,bytes,true);v.setUint32(24+size,0x004e4942,true);
+  for(const [off,array] of chunks)buf.set(array,28+size+off);
+  return buf;
+}
+
+export {anatomy, projection, raster, palette, glb};

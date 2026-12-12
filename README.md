@@ -4,6 +4,12 @@
 
 > **現在はUI・構造確認用仮モデルです。音声学的監修前のため授業には使用できません。**
 
+## 3Dモデル（監修前）
+
+教師画面の「3Dで見る」から選択した音の立体模型を開きます。正中断面、全体、調音部の拡大、舌を上から見る視点を選べます。スライダーで形を変え、選択した部位をGLB形式で保存できます。
+
+[参照画像・設計・6種類のGLB](docs/ARTICULATION_3D.md) ・ [作業方針](AGENTS.md)
+
 ## 公開URL
 
 `https://testeste55555.github.io/pronunciation_comparision_practice/`

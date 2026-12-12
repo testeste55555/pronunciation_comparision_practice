@@ -1,3 +1,4 @@
+import './articulation.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sounds } from '../site/assets/data.js';

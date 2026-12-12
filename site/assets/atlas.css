@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+:root{font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#0b1521;color:#f1f5fb;--border:#304456;--mint:#71e0cc;--dim:#b5c6d6;color-scheme:dark}
+body{margin:0 auto;padding:0 clamp(12px,3vw,50px) 26px;max-width:1640px}
+header,.toolbar,.footer,.partTitle,.tools,.sounds,#phases{display:flex;align-items:center;gap:8px}
+header{padding:20px 0;gap:18px;flex-wrap:wrap}
+a{color:#91ddef;text-underline-offset:4px}
+.back{color:var(--dim);text-decoration:none;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:22px}h2{font-size:15px}h3{font-size:21px;margin:4px 0}
+.badge{background:#422f1b;color:#ffd893;border:1px solid #815829;font-size:13px;padding:5px 12px;border-radius:20px;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,354px);gap:16px}
+.viewer,aside,details{background:#122131;border:1px solid var(--border);border-radius:18px}
+.viewer{display:flex;flex-direction:column;overflow:hidden}
+.toolbar,.footer{padding:12px 16px;flex-wrap:wrap}.footer{color:var(--dim);font-size:14px;justify-content:space-between;min-height:48px}strong{color:var(--mint)}
+#stage{position:relative;flex:1;min-height:clamp(410px,64vh,830px);background:radial-gradient(ellipse at center,#263d50,#101d2d 85%);border-block:1px solid var(--border)}
+#stage:before{content:"";position:absolute;inset:0;background:radial-gradient(#7396ae36 .85px,transparent 1px) 0 0/21px 21px;pointer-events:none}
+canvas{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+button{color:inherit;background:#1a2d40;border:1px solid #385067;padding:9px 13px;border-radius:9px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+button:hover{border-color:var(--mint)}button[aria-pressed=true],#save{background:var(--mint);color:#082c2d;border-color:var(--mint)}
+:focus-visible{outline:3px solid #ffc978;outline-offset:2px}canvas:focus-visible{outline-offset:-4px}
+.tools{position:absolute;right:14px;bottom:12px;gap:5px}.tools button{background:#122033ef}.corner{position:absolute;top:14px;left:16px;color:var(--dim);font-size:14px;pointer-events:none}
+aside{padding:20px}.sounds,#phases{margin-top:10px}.sounds button,#phases button{flex:1}.sounds button{font-size:29px;padding:6px}
+.info{padding:14px 0 17px;margin:0 0 16px;border-bottom:1px solid var(--border);min-height:145px}
+#ipa{color:var(--mint);font-size:16px;font-weight:700}
+p,li{color:#d3dfeb;line-height:1.65}small,.fine{font-size:13px;color:var(--dim);font-weight:400}small{margin-left:6px}
+input{accent-color:var(--mint);width:100%;height:22px;margin:10px 0;cursor:pointer}
+.partTitle{justify-content:space-between}.partTitle button{background:none;padding:0;color:var(--mint);border:none;font-size:14px}
+#parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#parts button{display:flex;align-items:center;gap:8px;background:#172b3f;color:#e6eff8;border-color:#344a5e;text-align:left;font-size:14px;font-weight:500;padding:6px 9px;min-height:38px}
+#parts i{width:12px;height:12px;flex:none;border-radius:50%}#parts [aria-pressed=false]{color:#a8b7c8;text-decoration:line-through;background:transparent}#parts [aria-pressed=false] i{opacity:.3}
+#save{margin:18px 0 6px;width:100%;min-height:48px}#save b{font-size:12px;letter-spacing:.1em}
+details{margin-top:16px;padding:15px 20px}summary{cursor:pointer;font-weight:700}details p{margin:14px 0}li{margin:8px 0}
+@media(max-width:970px){main{grid-template-columns:1fr}#stage{min-height:clamp(360px,60vw,600px)}.info{min-height:0}#parts{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:620px){header{padding:12px 0;gap:8px}h1{font-size:18px}.badge{font-size:11px;padding:4px 8px}.back{font-size:13px}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px}.toolbar button{padding:6px}#stage{min-height:325px}.corner,.footer{font-size:12px}.tools{right:8px;bottom:8px}.tools button{min-height:36px;padding:6px 11px}#parts{grid-template-columns:1fr 1fr}aside{padding:16px}.footer{padding:10px}.viewer,aside,details{border-radius:12px}}
