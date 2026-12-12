@@ -1,5 +1,5 @@
-import {anatomy,projection,raster,palette,glb} from './articulation.js';
-import {end,phaseAt,timeAt,nextTime,visibleParts} from './motion.js';
+import {anatomy,projection,raster,palette,glb} from './articulation.js?v=5';
+import {end,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=5';
 const $=id=>document.getElementById(id);
 const sounds={
  shi:['し','[ɕ]　無声歯茎硬口蓋摩擦音','舌の前の方を上げる','舌の前の方と上あごの間に細い通り道を作ります。舌の中央を息が通るところを見てください。',[20.5,15.6,0],[20,7,0,64]],
@@ -48,7 +48,7 @@ function preset(name){
  enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'&&sound==='fu'?['lip']:parts);
  rebuild();
 }
-function rebuild(){group=anatomy(sound,phase,cut);sync()}
+function rebuild(){group=anatomy(sound,phase,cut,running);sync()}
 function changeSound(key){
  pause();elapsed=0;setPlayLabel();
  sound=key;phase=.5;history.replaceState(null,'','#'+key);preset(view);
@@ -61,19 +61,20 @@ function pause(){
  if(!running)return;
  running=false;
  cancelAnimationFrame(tickId);previous=null;
+ group=anatomy(sound,phase,cut);
  setPlayLabel();drawSoon();
 }
 function showTime(){
  const value=phaseAt(elapsed);
  if(phase===value)return;
- phase=value;group=anatomy(sound,phase,cut);syncPhase();
+ phase=value;group=anatomy(sound,phase,cut,running);syncPhase();
  drawSoon(running);
 }
 function tick(now){
  if(!running)return;
  // Do not skip the consonant on a slow display or after a suspended tab.
  if(previous!==null&&now-previous<32){tickId=requestAnimationFrame(tick);return}
- const dt=previous===null?0:Math.min(120,Math.max(0,now-previous));
+ const dt=previous===null?0:Math.max(0,now-previous);
  previous=now;
  const repeat=$('repeat').getAttribute('aria-pressed')==='true';
  elapsed=nextTime(elapsed,dt,Number($('speed').value),repeat);
@@ -84,7 +85,7 @@ function tick(now){
 function start(fromBeginning=false){
  if(fromBeginning||elapsed>=end)elapsed=0;
  cancelAnimationFrame(tickId);
- previous=null;running=true;
+ previous=performance.now();running=true;
  setPlayLabel();showTime();
  tickId=requestAnimationFrame(tick);
 }

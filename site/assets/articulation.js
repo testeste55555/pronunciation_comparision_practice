@@ -81,8 +81,16 @@ function posture(sound,t){
   const blend=(a,b,c)=>mix(t<=.5?a:c,b,u);
   return {shape:k.hold.map((v,i)=>blend(k.start[i],v,k.end[i])),gap:blend(...k.gaps),jaw:blend(...k.jaw),u};
 }
-function anatomy(sound='shi',t=.5,cut=true){
-  const out=[],add=(...a)=>out.push(solid(...a)),M= cut?24:48;
+function anatomy(sound='shi',t=.5,cut=true,preview=false){
+  const out=[],M=cut?24:48;
+  // Keep the same pose and closed contours, with fewer samples during motion.
+  function add(part,name,n,m,fn,section=false){
+    if(preview){
+      n=Math.ceil(n/2);
+      m=4*Math.ceil(m/8);
+    }
+    out.push(solid(part,name,n,m,fn,section));
+  }
   const {shape:q,gap,jaw,u}=posture(sound,t);
   const down=x=>jaw*(1-x/93);
   for(const [part,label,rows] of [['roof','硬口蓋',vault],['soft','軟口蓋',veil]]){

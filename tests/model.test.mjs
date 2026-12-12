@@ -55,3 +55,17 @@ test('whole and lower views keep both sides and the uncut tongue',()=>{
     assert.ok(Math.min(...z)<-10&&Math.max(...z)>10);
   }
 });
+
+test('slow frames preserve contact without slowing each step; preview retains every part',()=>{
+  assert.equal(nextTime(0,310,1,false),310);
+  assert.equal(phaseAt(nextTime(1000,1400,1,false)),.5);
+  for(const cut of [true,false])for(const sound of ['shi','fu','ra']){
+    const preview=anatomy(sound,.5,cut,true),full=anatomy(sound,.5,cut);
+    assert.deepEqual(preview.map(m=>m.name),full.map(m=>m.name));
+    for(const [i,m] of preview.entries()){
+      assert.ok(m.p.length<full[i].p.length&&m.p.every(Number.isFinite));
+      assert.ok(m.idx.every(h=>h<m.p.length/3));
+      assert.ok(m.cap.every(h=>h<m.p.length/3));
+    }
+  }
+});

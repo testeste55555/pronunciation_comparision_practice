@@ -14,6 +14,9 @@ export function timeAt(phase){
 }
 export function nextTime(ms,elapsed,speed,repeat){
  const t=ms+elapsed*speed;
+ // Never lose the entire contact when a frame stalls. Otherwise follow
+ // wall time, so the speed control works even on a low frame rate display.
+ if(ms<approach && t>approach+hold)return approach;
  return repeat?t%cycle:Math.min(t,end);
 }
 export function visibleParts(group,enabled,view){
