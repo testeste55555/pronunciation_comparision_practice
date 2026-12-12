@@ -25,3 +25,33 @@ test('tongue path is a closed SVG path', () => {
   assert.match(path, / Z$/);
   assert.ok(path.length > 80);
 });
+
+import {phaseAt,timeAt,nextTime,end,cycle,visibleParts} from '../site/assets/motion.js';
+import {anatomy} from '../site/assets/articulation.js';
+
+test('teaching timeline includes a visible consonant, seek, speed, replay and loop',()=>{
+  assert.equal(phaseAt(0),0);
+  assert.equal(phaseAt(end/2),.5);
+  assert.equal(phaseAt(end),1);
+  assert.equal(phaseAt(cycle-1),1);
+  for(let i=0;i<=100;i++)assert.ok(Math.abs(phaseAt(timeAt(i/100))-i/100)<1e-8);
+  for(const speed of [.5,1,1.5]){
+    assert.equal(nextTime(0,100,speed,false),100*speed);
+    assert.equal(nextTime(end-5,100,speed,false),end);
+    assert.equal(nextTime(cycle-5,100,speed,true),100*speed-5);
+  }
+});
+test('whole and lower views keep both sides and the uncut tongue',()=>{
+  for(const id of ['shi','fu','ra'])for(const t of [0,.5,1]){
+    const group=anatomy(id,t,false), enabled=new Set(group.map(m=>m.part));
+    const all=visibleParts(group,enabled,'whole');
+    assert.equal(all.filter(m=>m.part==='teeth').length,28);
+    const lower=visibleParts(group,new Set(['floor','teeth','gum','tongue']),'lower');
+    assert.equal(lower.filter(m=>m.part==='teeth').length,14);
+    assert.ok(!lower.some(m=>m.name.startsWith('上')));
+    const tongue=lower.find(m=>m.part==='tongue');
+    assert.equal(tongue.cap.length,0);
+    const z=tongue.p.filter((v,i)=>i%3===2);
+    assert.ok(Math.min(...z)<-10&&Math.max(...z)>10);
+  }
+});

@@ -1,4 +1,5 @@
 import {anatomy,projection,raster,palette,glb} from './articulation.js';
+import {end,phaseAt,timeAt,nextTime,visibleParts} from './motion.js';
 const $=id=>document.getElementById(id);
 const sounds={
  shi:['し','[ɕ]　無声歯茎硬口蓋摩擦音','舌の前の方を上げる','舌の前の方と上あごの間に細い通り道を作ります。舌の中央を息が通るところを見てください。',[20.5,15.6,0],[20,7,0,64]],
@@ -7,8 +8,9 @@ const sounds={
 };
 const canvas=$('model'),ctx=canvas.getContext('2d');
 let sound=Object.hasOwn(sounds,location.hash.slice(1))?location.hash.slice(1):'shi';
-let view='section',phase=.5,zoom=1,yaw,pitch,focus,cut,group,meshes=[],ids;
+let view='whole',phase=.5,zoom=1,yaw,pitch,focus,cut,group,meshes=[],ids;
 let enabled=new Set(),pending=0,timer,drag=null,low=false;
+let running=false,elapsed=0,previous=null,tickId=0;
 const parts=Object.keys(palette);
 for(const part of parts){
  const b=document.createElement('button'),dot=document.createElement('i');
@@ -19,32 +21,89 @@ for(const part of parts){
 function sync(){
  const [kana,ipa,title,desc]=sounds[sound];
  $('ipa').textContent=ipa;$('point').textContent=title;$('desc').textContent=desc;
- $('phase').value=Math.round(phase*100);
- $('corner').textContent='「'+kana+'」  /  '+(phase===.5?'子音':phase===1?'母音':phase===0?'直前':'移行中')+'　·　'+(cut?'正中で切断':'左右を表示');
+ syncPhase();
  $('picked').textContent='';
- for(const [key,value] of Object.entries({sound,step:phase*100,view,part:enabled})){
+ for(const [key,value] of Object.entries({sound,view,part:enabled})){
    document.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(key==='part'?enabled.has(b.dataset.part):b.dataset[key]===String(value))));
  }
- drawSoon();
+ drawSoon(running);
+}
+function syncPhase(){
+ const kana=sounds[sound][0];
+ $('phase').value=Math.round(phase*100);
+ $('corner').textContent='「'+kana+'」  /  '+(phase===.5?'子音':phase===1?'母音':phase===0?'直前':'移行中')+'　·　'+(cut?'正中断面':'切断なし');
+ document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.step)===phase*100)));
 }
 function camera(){
  zoom=1;focus=null;
- [yaw,pitch]=({section:[-.31,.16],whole:[-1.04,.38],top:[-1.57,1.32],close:sound==='fu'?[-Math.PI/2,0]:[0,0]})[view];
+ [yaw,pitch]=({section:[-.31,.16],whole:[-1.12,.3],front:[-Math.PI/2,0],lower:[-1.05,.75],top:[-1.57,1.32],close:sound==='fu'?[-Math.PI/2,0]:[0,0]})[view];
  if(view==='close')focus=sounds[sound][5];
+ if(view==='lower')focus=[30,-9,0,108];
+ if(view==='front')focus=[36,-8,0,126];
+ if(view==='whole')focus=[38,-6,0,138];
  if(view==='top')focus=[33,-8,0,106];
 }
 function preset(name){
  view=name;camera();cut=view==='section'||(view==='close'&&sound!=='fu');
- enabled=new Set(view==='top'?['tongue']:view==='close'&&sound==='fu'?['lip']:parts);
+ enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'&&sound==='fu'?['lip']:parts);
  rebuild();
 }
 function rebuild(){group=anatomy(sound,phase,cut);sync()}
 function changeSound(key){
+ pause();elapsed=0;setPlayLabel();
  sound=key;phase=.5;history.replaceState(null,'','#'+key);preset(view);
 }
+function setPlayLabel(){
+ $('play').textContent=running?'Ⅱ 一時停止':elapsed>=end?'▶ もう一度':elapsed>0?'▶ 再開':'▶ 再生';
+ $('play').dataset.running=String(running);
+}
+function pause(){
+ if(!running)return;
+ running=false;
+ cancelAnimationFrame(tickId);previous=null;
+ setPlayLabel();drawSoon();
+}
+function showTime(){
+ const value=phaseAt(elapsed);
+ if(phase===value)return;
+ phase=value;group=anatomy(sound,phase,cut);syncPhase();
+ drawSoon(running);
+}
+function tick(now){
+ if(!running)return;
+ // Do not skip the consonant on a slow display or after a suspended tab.
+ if(previous!==null&&now-previous<32){tickId=requestAnimationFrame(tick);return}
+ const dt=previous===null?0:Math.min(120,Math.max(0,now-previous));
+ previous=now;
+ const repeat=$('repeat').getAttribute('aria-pressed')==='true';
+ elapsed=nextTime(elapsed,dt,Number($('speed').value),repeat);
+ showTime();
+ if(!repeat&&elapsed>=end){pause();return}
+ tickId=requestAnimationFrame(tick);
+}
+function start(fromBeginning=false){
+ if(fromBeginning||elapsed>=end)elapsed=0;
+ cancelAnimationFrame(tickId);
+ previous=null;running=true;
+ setPlayLabel();showTime();
+ tickId=requestAnimationFrame(tick);
+}
+function seek(value){
+ pause();phase=value;elapsed=timeAt(value);
+ setPlayLabel();rebuild();
+}
+$('play').onclick=()=>running?pause():start();
+$('restart').onclick=()=>start(true);
+$('repeat').onclick=()=>{const b=$('repeat');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+window.addEventListener('pagehide',pause);
+document.addEventListener('keydown',e=>{
+ if(e.code!=='Space'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||!['BODY','CANVAS'].includes(e.target.tagName))return;
+ e.preventDefault();$('play').click();
+});
 function drawSoon(quick=false){
- clearTimeout(timer);low=quick;
- if(quick)timer=setTimeout(()=>drawSoon(),140);
+ clearTimeout(timer);low=quick||running;
+ if(quick&&!running)timer=setTimeout(()=>drawSoon(),140);
  if(!pending)pending=requestAnimationFrame(paint);
 }
 // Section edges belong to the actual cut surfaces. Use the tongue's upper
@@ -88,7 +147,7 @@ function paint(){
  const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
  const cam=projection(w,h,yaw,pitch,zoom,focus);
- meshes=group.filter(m=>enabled.has(m.part));
+ meshes=visibleParts(group,enabled,view);
  const frame=ctx.createImageData(w,h);
  ids=raster(meshes,cam,w,h,frame.data,low);
  ctx.putImageData(frame,0,0);
@@ -134,15 +193,16 @@ canvas.onkeydown=e=>{
 };
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
 document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>changeSound(b.dataset.sound));
-document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{phase=Number(b.dataset.step)/100;rebuild()});
-$('phase').oninput=e=>{phase=Number(e.target.value)/100;rebuild();drawSoon(true)};
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>seek(Number(b.dataset.step)/100));
+$('phase').oninput=e=>{seek(Number(e.target.value)/100);drawSoon(true)};
 $('reset').onclick=()=>{camera();drawSoon()};
 $('plus').onclick=()=>scale(1.2);$('minus').onclick=()=>scale(1/1.2);
-$('all').onclick=()=>{enabled=new Set(parts);sync()};
+$('all').onclick=()=>{if(view==='lower')return preset('whole');enabled=new Set(parts);sync()};
 $('save').onclick=()=>{
- const blob=new Blob([glb(group.filter(m=>enabled.has(m.part)))],{type:'model/gltf-binary'});
+ pause();
+ const blob=new Blob([glb(visibleParts(group,enabled,view))],{type:'model/gltf-binary'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='oral-'+sound+'-'+(cut?'section':'whole')+'-'+Math.round(phase*100)+'.glb';
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
-preset('section');
+preset('whole');
 new ResizeObserver(()=>drawSoon()).observe(canvas);
