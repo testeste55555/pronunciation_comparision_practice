@@ -235,3 +235,19 @@ body.learner-body { color-scheme: light; overflow: hidden; background: #f4f7f8; 
   .stage-panel { min-height: 680px; }
   .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.teacher-stage { min-width:0; grid-template-columns:minmax(0,1fr); overflow:hidden; }
+.teacher-stage .mouth-stage { height:auto; min-width:0; }
+.teacher-stage .mouth-svg { pointer-events:none; }
+.teacher-main :is(button, select, input, a) { scroll-margin-top:105px; }
+@media (max-width:760px) {
+  .teacher-header { position:static; }
+  .teacher-main { grid-template-columns:minmax(0,1fr); }
+}
+.audio-review { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; line-height:1.55; min-width:0; }
+.audio-review p { margin:0; }
+.audio-review a { color:#8acbff; text-decoration:underline; }
+.audio-review label { border-top:1px solid #d4dce6; padding-top:10px; }
+.audio-review input, .audio-review audio { max-width:100%; width:100%; min-width:0; }
+.audio-review [hidden] { display:none; }
+.audio-review #reviewMessage { color:var(--warning); font-weight:700; }

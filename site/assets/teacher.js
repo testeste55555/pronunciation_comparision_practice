@@ -87,18 +87,81 @@ function renderControls() {
     .map((scene) => `<button type="button" class="scene-button${scene.id === state.sceneId ? ' is-active' : ''}" data-scene="${scene.id}" ${state.locked && scene.id !== 'blank' ? 'disabled' : ''}>${scene.label}</button>`)
     .join('');
 
+  elements.sceneGrid.querySelector('[data-scene="source-audio"]').disabled = true;
+  elements.sceneGrid.querySelector('[data-scene="target-audio"]').disabled = state.locked || !trials.has(state.soundId);
   elements.lockButton.textContent = state.locked ? '投影ロック解除' : '投影をロック';
   elements.lockButton.classList.toggle('is-active', state.locked);
 }
 
+// Only local object URLs live here. No audio or file metadata enters the shared state.
+const reviewNotes = {
+  shi: ['03-04-01', '舌の前部と口蓋のすきまで摩擦が聞こえるか。「ひ」と区別でき、唇を丸めすぎていないか。'],
+  fu: ['03-06-01', '上の歯と下唇でなく、上下の唇の間で摩擦を作っているか。母音への移り方も聞く。'],
+  ra: ['01-02-01', '舌先が上の歯茎付近に軽く触れてすぐに離れるか。繰り返し震えていないか。']
+};
+const trials = new Map();
+const player = document.querySelector('#reviewPlayer');
+const input = document.querySelector('#trialAudio');
+const clearTrial = document.querySelector('#clearTrial');
+const reviewMessage = document.querySelector('#reviewMessage');
+let currentReview = '';
+
+function reviewSound(sound) {
+  const [section, point] = reviewNotes[sound.id];
+  document.querySelector('#reviewSound').textContent = '「' + sound.label + '」子音から母音への移行';
+  document.querySelector('#reviewPoint').textContent = point;
+  document.querySelector('#tufs').href = 'https://www.coelang.tufs.ac.jp/mt/ja/pmod/practical/' + section + '.php';
+  document.querySelector('#kanaReference').textContent = 'まるごと＋で「' + sound.label + '」を確認 ↗';
+  const url = trials.get(sound.id);
+  if (currentReview === sound.id && (player.getAttribute('src') || '') === (url || '')) return;
+  currentReview = sound.id;
+  player.pause();
+  if (url) player.src = url;
+  else player.removeAttribute('src');
+  player.load();
+  player.hidden = clearTrial.hidden = !url;
+  reviewMessage.textContent = url ? '試聴用・未監修' : 'この音の候補は未選択です。';
+}
+function replaceTrial(file) {
+  const {sound} = getCurrentModels();
+  const old = trials.get(sound.id);
+  if (file) trials.set(sound.id, URL.createObjectURL(file));
+  else trials.delete(sound.id);
+  reviewSound(sound);
+  elements.sceneGrid.querySelector('[data-scene="target-audio"]').disabled = state.locked || !file;
+  if (old) URL.revokeObjectURL(old);
+}
+input.addEventListener('change', () => {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!file.size || !/\.(mp3|m4a|wav|webm|ogg)$/i.test(file.name)) {
+    reviewMessage.textContent = '音声ファイルを確認してください。候補は変更していません。';
+    return;
+  }
+  replaceTrial(file);
+});
+clearTrial.addEventListener('click', () => replaceTrial(null));
+player.addEventListener('error', () => {
+  if (player.hasAttribute('src')) reviewMessage.textContent = '再生できません。別の形式の録音を選んでください。';
+});
+window.addEventListener('pagehide', () => {
+  player.pause();
+  for (const url of trials.values()) URL.revokeObjectURL(url);
+  trials.clear();
+  elements.sceneGrid.querySelector('[data-scene="target-audio"]').disabled = true;
+  reviewSound(getCurrentModels().sound);
+});
+
 function renderTeacherInfo() {
   const { sound, profile, candidate, japanese } = getCurrentModels();
+  reviewSound(sound);
   elements.profileWarning.textContent = `${profile.warning} ${sound.note}`;
   elements.modelNote.textContent = `${ANATOMY_MODEL_STATUS.description} 現在の座標はUIとアニメーション構造の検証値であり、授業提示・発音診断には使用できません。`;
 
   makeInfoRows(elements.japaneseInfo, [
     ['IPA', japanese.ipa], ['調音点', japanese.place], ['調音法', japanese.manner],
-    ['声', japanese.voicing], ['息', japanese.airflow], ['唇', japanese.lips], ['声帯', japanese.glottis]
+    ['子音の声', japanese.voicing], ['息', japanese.airflow], ['唇', japanese.lips], ['子音の声帯', japanese.glottis]
   ]);
 
   makeInfoRows(elements.candidateInfo, [
@@ -118,6 +181,7 @@ function renderTeacherStage() {
   const speed = state.speed;
 
   if (scene === 'blank') {
+    player.pause();
     teacherMouth.stop();
     teacherMouth.container.style.opacity = '.12';
     return;
@@ -163,7 +227,16 @@ elements.speedTabs.addEventListener('click', (event) => {
 });
 elements.sceneGrid.addEventListener('click', (event) => {
   const button = event.target.closest('[data-scene]');
-  if (button) setState({ sceneId: button.dataset.scene });
+  if (!button || button.disabled) return;
+  if (button.dataset.scene === 'target-audio') {
+    if (trials.has(state.soundId)) {
+      player.currentTime = 0;
+      player.play().catch(() => { reviewMessage.textContent = '候補音声を再生できません。'; });
+    }
+    return;
+  }
+  player.pause();
+  setState({ sceneId: button.dataset.scene });
 });
 elements.blankButton.addEventListener('click', () => setState({ sceneId: 'blank' }, { force: true }));
 elements.lockButton.addEventListener('click', () => setState({ locked: !state.locked }, { force: true }));

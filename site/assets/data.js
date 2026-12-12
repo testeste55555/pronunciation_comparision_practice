@@ -41,7 +41,7 @@ export const sounds = {
     japanese: {
       ipa: '[ɕi]', place: '歯茎硬口蓋付近', manner: '摩擦', voicing: '無声', airflow: '細い口腔呼気',
       lips: '非円唇・やや横', glottis: '開放・振動なし',
-      coaching: ['舌を完全には接触させない', '舌前部と口蓋の間に細い通路を作る', '息を途切れさせず流す'],
+      coaching: ['舌の前のほうと口の天井の間に細いすきまを作る', '唇を丸めすぎない', '摩擦音から「い」へつなぐ'],
       pose: {
         tongue: tongue(
           { x: 104, y: 162 }, { x: 130, y: 136 }, { x: 160, y: 111 },
@@ -88,7 +88,7 @@ export const sounds = {
     japanese: {
       ipa: '[ɸɯ]', place: '両唇', manner: '摩擦', voicing: '無声', airflow: '唇の狭い間からの呼気',
       lips: '弱い丸め・突き出しすぎない', glottis: '開放・振動なし',
-      coaching: ['上の歯で下唇を噛まない', '唇を軽く近づける', '息を唇の中央から流す'],
+      coaching: ['上の歯は下唇につけない', '上下の唇を軽く近づける', '唇の間から息を出し「う」へつなぐ'],
       pose: {
         tongue: tongue(
           { x: 104, y: 162 }, { x: 130, y: 143 }, { x: 160, y: 131 },
@@ -167,9 +167,9 @@ export const sounds = {
 
 export const scenes = [
   { id: 'blank', label: '無地にする' },
-  { id: 'source-audio', label: '母語音候補を聞く' },
+  { id: 'source-audio', label: '母語音（未登録）' },
   { id: 'source-motion', label: '母語音候補の動き' },
-  { id: 'target-audio', label: '日本語音を聞く' },
+  { id: 'target-audio', label: '日本語の候補を試聴' },
   { id: 'target-motion', label: '日本語音の動き' },
   { id: 'tongue', label: '舌だけ見る' },
   { id: 'lips', label: '唇だけ見る' },
