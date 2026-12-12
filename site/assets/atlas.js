@@ -1,7 +1,7 @@
 import {anatomy,projection,raster,palette,glb} from './articulation.js';
 const $=id=>document.getElementById(id);
 const sounds={
- shi:['し','[ɕ]　無声歯茎硬口蓋摩擦音','舌の前の方を上げる','舌の前の方と上あごの間に細い通り道を作ります。舌の中央を息が通るところを見てください。',[20,15,0],[20,7,0,64]],
+ shi:['し','[ɕ]　無声歯茎硬口蓋摩擦音','舌の前の方を上げる','舌の前の方と上あごの間に細い通り道を作ります。舌の中央を息が通るところを見てください。',[20.5,15.6,0],[20,7,0,64]],
  fu:['ふ','[ɸ]　無声両唇摩擦音','上下の唇を近づける','上の歯は下唇につけません。両唇の中央に少しだけすきまを残して、息を通します。',[-11,-1,0],[-9,-1,0,63]],
  ra:['ら','[ɾ]　有声歯茎はじき音の一例','舌先を一度だけ当てる','舌先が上の歯ぐき付近に短く触れ、すぐに離れます。前後の母音や話者によって触れる場所は変わります。',[10.5,11.6,0],[13,5,0,52]]
 };
@@ -47,6 +47,39 @@ function drawSoon(quick=false){
  if(quick)timer=setTimeout(()=>drawSoon(),140);
  if(!pending)pending=requestAnimationFrame(paint);
 }
+// Section edges belong to the actual cut surfaces. Use the tongue's upper
+// edge and palate's lower edge, never the silhouette of the far side.
+function gapGuide(cam){
+ const boundary=(part,edge)=>{
+   const {p,cap}=group.find(m=>m.part===part),line=[];
+   for(let k=0;k<cap.length;k+=6){
+     const j=3*cap[k+edge];
+     line.push([p[j],p[j+1]]);
+   }
+   return x=>{
+     const i=line.findIndex(v=>v[0]>=x);
+     if(i<1)return NaN;
+     const [x0,y0]=line[i-1],[x1,y1]=line[i];
+     return y0+(y1-y0)*(x-x0)/(x1-x0);
+   };
+ };
+ const lower=boundary('tongue',1),upper=boundary('roof',0);
+ const path=[];
+ for(let i=0;i<=40;i++){
+   const x=14+i*.5,a=lower(x),b=upper(x);
+   if(b>a)path.push([x,(a+b)/2,(b-a)*.48*Math.sin(i*Math.PI/40)]);
+ }
+ if(!path.length)return;
+ ctx.beginPath();
+ for(const side of [1,-1]){
+   for(const [x,y,r] of path){
+     const [u,v]=cam.point(x,y+r*side,0);
+     ctx.lineTo(u,v);
+   }
+   path.reverse();
+ }
+ ctx.closePath();ctx.fillStyle='rgba(116,230,255,.94)';ctx.fill();
+}
 function paint(){
  pending=0;
  const box=canvas.getBoundingClientRect();
@@ -59,6 +92,10 @@ function paint(){
  const frame=ctx.createImageData(w,h);
  ids=raster(meshes,cam,w,h,frame.data,low);
  ctx.putImageData(frame,0,0);
+ const guide=phase===.5&&sound==='shi'&&cut&&enabled.has('tongue')&&enabled.has('roof')&&Math.abs(yaw)<.85&&Math.abs(pitch)<.58;
+ if(guide)gapGuide(cam);
+ const guideText=guide?'水色 ＝ 舌と上あごのすきま':'';
+ if($('picked').textContent!==guideText)$('picked').textContent=guideText;
  const key=sound==='fu'?'lip':'tongue';
  if(phase===.5&&enabled.has(key)&&(view==='section'||view==='close')&&Math.abs(yaw)<1.8&&Math.abs(pitch)<.58){
    const [x,y]=cam.point(...sounds[sound][4]);
@@ -78,6 +115,7 @@ canvas.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
  drag.moved+=Math.abs(dx)+Math.abs(dy);
+ if(!dx&&!dy)return;
  drag.x=e.clientX;drag.y=e.clientY;rotate(dx*.009,dy*.009);
 };
 canvas.onpointerup=e=>{
@@ -87,9 +125,9 @@ canvas.onpointerup=e=>{
   const m=meshes[ids[y*canvas.width+x]-1];
   $('picked').textContent=m?m.name.replace(/歯 -?1 \/ \d+$/,'の歯').replace(/肉-?1$/,'肉'):'';
  }
- drag=null;drawSoon();
+ const moved=drag.moved;drag=null;if(moved>=5)drawSoon();
 };
-canvas.onlostpointercapture=()=>{drag=null;drawSoon()};
+canvas.onlostpointercapture=()=>{if(drag){drag=null;drawSoon()}};
 canvas.onkeydown=e=>{
  const actions={ArrowUp:()=>rotate(0,.12),ArrowDown:()=>rotate(0,-.12),ArrowLeft:()=>rotate(.12,0),ArrowRight:()=>rotate(-.12,0),'+':()=>scale(1.15),'=':()=>scale(1.15),'-':()=>scale(1/1.15),Home:()=>{camera();drawSoon()}};
  if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
