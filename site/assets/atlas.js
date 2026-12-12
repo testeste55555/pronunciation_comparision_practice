@@ -50,11 +50,11 @@ function drawSoon(quick=false){
 // Section edges belong to the actual cut surfaces. Use the tongue's upper
 // edge and palate's lower edge, never the silhouette of the far side.
 function gapGuide(cam){
- const boundary=(part,edge)=>{
+ const boundary=(part,select)=>{
    const {p,cap}=group.find(m=>m.part===part),line=[];
    for(let k=0;k<cap.length;k+=6){
-     const j=3*cap[k+edge];
-     line.push([p[j],p[j+1]]);
+     const j=3*cap[k],other=3*cap[k+1];
+     line.push([p[j],select(p[j+1],p[other+1])]);
    }
    return x=>{
      const i=line.findIndex(v=>v[0]>=x);
@@ -63,7 +63,7 @@ function gapGuide(cam){
      return y0+(y1-y0)*(x-x0)/(x1-x0);
    };
  };
- const lower=boundary('tongue',1),upper=boundary('roof',0);
+ const lower=boundary('tongue',Math.max),upper=boundary('roof',Math.min);
  const path=[];
  for(let i=0;i<=40;i++){
    const x=14+i*.5,a=lower(x),b=upper(x);
