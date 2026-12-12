@@ -1,0 +1,6 @@
+# For branch-based GitHub Pages builds, publish the entry point and site only.
+exclude:
+  - README.md
+  - docs
+  - tests
+  - scripts

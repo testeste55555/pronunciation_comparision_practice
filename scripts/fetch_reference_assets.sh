@@ -33,3 +33,6 @@ fetch_and_verify \
   'midsaggital_articulations/vowels/svg/i.svg' \
   "${DEST}/vowel_i.svg" \
   '4d0f137ed8608cb7df2b65564a0b1c6b9f9f5ff9'
+
+# Branch-based Pages builds do not execute this script. Check the shipped copy too.
+cmp "site/assets/reference/neutral.svg" "${DEST}/neutral.svg"

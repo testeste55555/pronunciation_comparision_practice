@@ -61,7 +61,7 @@ GitHub Pagesのワークフローでも、JavaScript構文確認、モデル検�
 
 ## `.gitignore`の設計
 
-公開リポジトリを前提に、`.env`、認証情報、学習者録音、個人情報、未許諾音声、private／staging／raw領域、生成物、ログ、バックアップ等をGit管理対象外としています。GitHub Pagesは`site/`だけを公開します。
+公開リポジトリを前提に、`.env`、認証情報、学習者録音、個人情報、未許諾音声、private／staging／raw領域、生成物、ログ、バックアップ等をGit管理対象外としています。Actionsでは`site/`を公開します。ブランチからの公開ではトップの`index.html`から`site/`へ移動します。
 
 ## データの扱い
 
