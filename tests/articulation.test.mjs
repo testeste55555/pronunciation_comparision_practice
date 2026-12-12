@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 const read=path=>readFile(new URL('../site/'+path,import.meta.url));
-import {anatomy,glb,projection,raster} from '../site/assets/articulation.js';
+import {anatomy,glb,projection,raster,lipGuide} from '../site/assets/articulation.js';
 function check(anatomy,glb) {
 let count=0;
 for (const cut of [true,false])for(const sound of ['shi','fu','ra'])for(const phase of [0,.25,.5,.75,1]){
@@ -49,5 +49,39 @@ test('Six published models match generated geometry and render',async()=>{
     }
     const ids=raster(meshes,projection(300,240,-.3,.16,1),300,240,new Uint8ClampedArray(300*240*4));
     assert.ok(ids.filter(x=>x>0).length>9000);
+  }
+});
+
+test('ふ has an open central slit in both meshes and the guide follows its projection',()=>{
+  for(const preview of [false,true])for(const cut of [true,false]){
+    const group=anatomy('fu',.5,cut,preview);
+    const lips=group.filter(m=>m.part==='lip');
+    const heights=({p})=>{
+      const y=[];
+      for(let j=0;j<p.length;j+=3)if(Math.abs(p[j+2])<4)y.push(p[j+1]);
+      assert.ok(y.length>10);
+      return y;
+    };
+    const gap=Math.min(...heights(lips[0]))-Math.max(...heights(lips[1]));
+    assert.ok(gap>2.4&&gap<3.4);
+    const w=360,h=280;
+    for(const [yaw,pitch,focus,onlyLips] of cut?[[-.17,.025,[39,-8,0,125]]]:
+       [[-1.29,.04,[38,-8,0,118]],[-Math.PI/2,0,[36,-8,0,116]],[-Math.PI/2,0,[-9,-1,0,58],true]]){
+      const cam=projection(w,h,yaw,pitch,1,focus);
+      const meshes=onlyLips?lips:group;
+      const buf=new Uint8ClampedArray(w*h*4);
+      const ids=raster(meshes,cam,w,h,buf,preview);
+      const before=buf.slice();
+      lipGuide(meshes,cam,ids,w,h,buf,0,cut,yaw,pitch);
+      assert.deepEqual(buf,before);
+      lipGuide(meshes,cam,ids,w,h,buf,.5,cut,yaw,pitch);
+      let area=0;
+      for(let i=0;i<ids.length;i++){
+        if(buf[i*4]===before[i*4])continue;
+        if(!cut)assert.notEqual(meshes[ids[i]-1]?.part,'lip');
+        area++;
+      }
+      assert.ok(area>30,'visible gap in '+[preview,cut,yaw,onlyLips]);
+    }
   }
 });

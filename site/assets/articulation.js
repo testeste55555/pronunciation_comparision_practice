@@ -73,7 +73,7 @@ const arch=[[.6,0],[.96,4],[3.3,11.3],[8.2,16.7],[15,20],[22,22],[31,24],[41.4,2
 const crowns=[[7.9,5.6],[6.7,6.1],[7.3,7],[7,8.5],[6.9,9.2],[10,10.4],[10.1,10.3]];
 const keys={
   shi:{start:[5,-3,0,5,12,15,13,8],hold:[6.8,-2.6,2.3,9.4,14.5,16,13,7],end:[6,-2,2,7,11.6,15.5,13.5,9],gaps:[7,5,7],jaw:[4,3,5]},
-  fu:{start:[7,-4,-2,1,4,8,11,10],hold:[7,-4,-2,2,5,9,12,10],end:[7,-4,-1,3,6,10,13,11],gaps:[6,1.45,5],jaw:[6,5,6]},
+  fu:{start:[7,-4,-2,1,4,8,11,10],hold:[7,-4,-2,2,5,9,12,10],end:[7,-4,-1,3,6,10,13,11],gaps:[6,2.9,5],jaw:[6,5,6]},
   ra:{start:[9,3,5,5,3,3,5,6],hold:[8.4,9.4,11.79,8,4,3,5,6],end:[7,-8,-6,-4,-3,-2,1,4],gaps:[10,10,17],jaw:[7,7,13]}
 };
 function posture(sound,t){
@@ -167,7 +167,11 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
     add('lip',lab+'唇',cut?32:64,28,(t,a)=>{
       const v=cut?t:t*2-1,z=-v*w+(cut?.05:0),f=abs(v),r=sqrt(max(.005,1-f*f)),p=bump(f,.21,.19);
       const mid=-.8-gap*.11,dy=(up?4.8+.98*p:5.6)*r;
-      const h=(gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
+      // Keep an open central slit in the teaching model, including the
+      // reduced-detail playback mesh. The corners may meet.
+      const h=sound==='fu'
+        ? (gap/2)*max(0,1-(v/(.89-.22*rounded))**2)+.58*f*f
+        : (gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
       return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3)+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
     });
   }
@@ -296,4 +300,60 @@ function glb(meshes){
   return buf;
 }
 
-export {anatomy, projection, raster, palette, glb};
+// In the front view, mark only pixels bounded by the two visible lips.
+// In the cutaway, the far lip can fill the opening in projection. Use
+// intersections of the two cut contours with vertical screen lines instead.
+function lipGuide(meshes,cam,ids,w,h,buf,phase,cut,yaw,pitch){
+ const strength=Math.max(0,1-Math.abs(phase-.5)*5);
+ if(!strength||Math.abs(pitch)>.34||(cut?Math.cos(yaw)<.8:-Math.sin(yaw)<.76))return;
+ const top=meshes.findIndex(m=>m.name==='上唇')+1;
+ const bottom=meshes.findIndex(m=>m.name==='下唇')+1;
+ if(!top||!bottom)return;
+ const [cx,cy]=cam.point(-12.25,-1.1,0);
+ const r=cam.scale*(cut?4.5:13.4);
+ function contour(id){
+   const {p,idx}=meshes[id-1];
+   // The end caps use two additional center vertices in a closed sweep.
+   const center=p.length/3-2;
+   const line=[];
+   for(let i=idx.length-3;i>=0;i-=3){
+     const face=idx.subarray(i,i+3);
+     if(face.includes(center+1))continue;
+     if(!face.includes(center))break;
+     line.push(Array.from(face).filter(j=>j!==center).map(j=>cam.point(...p.subarray(j*3,j*3+3))));
+   }
+   return line;
+ }
+ function crossing(edges,x,pick,initial){
+   let y=initial;
+   for(const [[x0,y0],[x1,y1]] of edges){
+     if((x0<=x)===(x1<=x))continue;
+     y=pick(y,y0+(x-x0)*(y1-y0)/(x1-x0));
+   }
+   return y;
+ }
+ const upper=cut&&contour(top),lower=cut&&contour(bottom);
+ for(let x=Math.max(0,Math.ceil(cx-r));x<=Math.min(w-1,cx+r);x++){
+   let a=-Infinity,b=Infinity;
+   if(cut){
+     a=crossing(upper,x,Math.max,a);b=crossing(lower,x,Math.min,b);
+   }else{
+     for(let y=Math.max(0,Math.floor(cy-8*cam.scale));y<Math.min(h,cy+8*cam.scale);y++){
+       const id=ids[y*w+x];
+       if(id===top)a=y;
+       if(id===bottom){b=y;break}
+     }
+   }
+   if(!(b>a&&b-a<cam.scale*7))continue;
+   const strengthX=strength*Math.min(1,(1-Math.abs((x-cx)/r))*(cut?1.8:4));
+   for(let y=Math.max(0,Math.floor(a)+1);y<Math.min(h,b);y++){
+     const j=4*(y*w+x);
+     const t=.86*strengthX;
+     buf[j]=buf[j]*(1-t)+66*t;
+     buf[j+1]=buf[j+1]*(1-t)+211*t;
+     buf[j+2]=buf[j+2]*(1-t)+246*t;
+     buf[j+3]+=t*(255-buf[j+3]);
+   }
+ }
+}
+export {anatomy, projection, raster, palette, glb, lipGuide};

@@ -1,3 +1,4 @@
+import './atlas-browser.test.mjs';
 import './articulation.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
