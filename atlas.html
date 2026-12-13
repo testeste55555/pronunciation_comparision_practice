@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>口の中をみる ｜ 調音の3Dモデル</title>
+</head>
+<body>
+  <a href="./site/atlas.html">3Dモデルを開く（監修前・授業使用不可）</a>
+  <script>
+    // Branch Pages serves this file. The site-only deployment already
+    // serves the viewer at this URL. Preserve the selected sound.
+    const viewer = new URL('./site/atlas.html', location.href);
+    viewer.hash = location.hash;
+    location.replace(viewer.href);
+  </script>
+</body>
+</html>

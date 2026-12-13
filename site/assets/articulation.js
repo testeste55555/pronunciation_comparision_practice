@@ -76,7 +76,39 @@ const keys={
   fu:{start:[7,-4,-2,1,4,8,11,10],hold:[7,-4,-2,2,5,9,12,10],end:[7,-4,-1,3,6,10,13,11],gaps:[6,2.9,5],jaw:[6,5,6]},
   ra:{start:[9,3,5,5,3,3,5,6],hold:[8.4,9.4,11.79,8,4,3,5,6],end:[7,-8,-6,-4,-3,-2,1,4],gaps:[10,10,17],jaw:[7,7,13]}
 };
+// Tongue tip (x,y), then dorsal heights along the sagittal curve.
+// Vowels move from rest to the target and back. Stops and fricatives
+// resolve into a shared vowel. Affricates have a separate narrow release.
+const rest={shape:[7,-4,-2,1,4,7,8,7],gap:4,jaw:4};
+const vowels={
+  a:{shape:keys.ra.end,gap:17,jaw:13},
+  i:{shape:keys.shi.end,gap:7,jaw:5,spread:3},
+  u:{shape:keys.fu.end,gap:5,jaw:6},
+  e:{shape:[6.5,-5,-1,3,6,9,7,5],gap:11,jaw:9,spread:2},
+  o:{shape:[7,-6,-4,-2,0,4,9,10],gap:11,jaw:9,round:1.7}
+};
+const consonants={
+  ta:[{shape:[7,10.75,12.2,11,8,5,4,5],gap:8,jaw:4},vowels.a],
+  chi:[{shape:[6,-1,8,14.6,17.6,16,13,8],gap:5,jaw:3,spread:2},vowels.i,
+       {shape:keys.shi.hold,gap:5,jaw:3,spread:2,groove:2.1}],
+  tsu:[{shape:[6,-1,12.6,14.2,11,9,10,9],gap:5,jaw:3},vowels.u,
+       {shape:[6,-2,10,10.8,9,8,10,9],gap:5,jaw:3,groove:1.8}],
+  hi:[{shape:[6,-3,1,6,12,18.35,16,9],gap:7,jaw:5,spread:3},vowels.i],
+  ma:[{shape:[7,-5,-3,-1,1,3,5,4],gap:0,jaw:3,nasal:1},vowels.a]
+};
+function sequence(sound,t){
+  const [target,end,release]=consonants[sound]||[vowels[sound],rest];
+  const [a,b,start,stop]=t<=.5?[rest,target,0,.5]:!release?[target,end,.5,1]:
+    t<=.7?[target,release,.5,.7]:[release,end,.7,1];
+  const weight=(1-cos(pi*(t-start)/(stop-start)))/2;
+  const pose={shape:a.shape.map((v,i)=>mix(v,b.shape[i],weight))};
+  for(const key of ['gap','jaw','round','spread','nasal','groove']){
+    pose[key]=mix(a[key]??0,b[key]??0,weight);
+  }
+  return pose;
+}
 function posture(sound,t){
+  if(!keys[sound])return sequence(sound,t);
   const k=keys[sound],idx=t<=.5?0:1,u=(1-cos(2*pi*t))/2;
   const blend=(a,b,c)=>mix(t<=.5?a:c,b,u);
   return {shape:k.hold.map((v,i)=>blend(k.start[i],v,k.end[i])),gap:blend(...k.gaps),jaw:blend(...k.jaw),u};
@@ -91,18 +123,25 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
     }
     out.push(solid(part,name,n,m,fn,section));
   }
-  const {shape:q,gap,jaw,u}=posture(sound,t);
+  const {shape:q,gap,jaw,u,round=0,spread=0,nasal=0,groove=0}=posture(sound,t);
+  // Hinge the velum at the back of the hard palate. The nasal cavity
+  // itself is outside this model.
+  function velum(x,y,z){
+    const k=nasal*max(0,(x-52)/36);
+    return [x-9*k,y-12*k,z];
+  }
   const down=x=>jaw*(1-x/93);
   for(const [part,label,rows] of [['roof','硬口蓋',vault],['soft','軟口蓋',veil]]){
     add(part,label,36,M,(t,a)=>{
       const [x,b,h,w]=curve(rows,t),s=sin(a),c=pow(cos(a),.64);
       const dip=part==='roof'?(b-8.8)*s*s:3*s*s;
-      return [x,mix(b,h,.5+.5*c)-dip*(1-.28*c),-w*s];
+      const y=mix(b,h,.5+.5*c)-dip*(1-.28*c);
+      return part==='soft'?velum(x,y,-w*s):[x,y,-w*s];
     },cut);
   }
   add('soft','口蓋垂',18,M,(t,a)=>{
     const [x,y,r]=curve([[75,15,3.8],[76,10,3.6],[77,6,3.1],[77,3,2],[77,2,.35]],t);
-    return [x+r*cos(a),y,-r*sin(a)];
+    return velum(x+r*cos(a),y,-r*sin(a));
   },cut);
   add('throat','咽頭後壁',26,M,(t,a)=>{
     let [x,y,d,w]=curve(back,t);
@@ -127,9 +166,9 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
   const rows=[[q[0],q[1]-.7,q[1],1.7],[(q[0]+11)/2,q[1]-3.1,mix(q[1],q[2],.7)+.23,6.6],[11,q[2]-8,q[2],9],[15,-12,q[3],12],[21,-16,q[4],14.8],[32,-22,q[5],17.5],[44,-26,q[6],18],[53,-30,q[7],19],[62,-38,q[7]-7,17],[70,-47,-14,14],[74,-48,-25,10],[73,-48.5,-40,6]];
   add('tongue','舌',64,M,(t,a)=>{
     const [x,b,h,w]=curve(rows,t),s=sin(a),c=cos(a);
-    const groove=sound==='shi'?2.1*u*bump(x,19,11):0;
+    const channel=sound==='shi'?2.1*u*bump(x,19,11):groove*bump(x,sound==='tsu'?12:19,11);
     let y=mix(b,h,(1+pow(c,.78))/2);
-    if(c>0)y+=(groove*(1-exp(-s*s*13))+.45*(1-exp(-s*s*45)))*c;
+    if(c>0)y+=(channel*(1-exp(-s*s*13))+.45*(1-exp(-s*s*45)))*c;
     const limit=ceiling(x,w*s);
     if(y>limit-.45 && abs(s)<.96)y=min(y,limit);
     return [x,y,-w*s];
@@ -158,7 +197,7 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
         });
       });
     }
-    const rounded=sound==='fu'?u:0, w=27-3*rounded;
+    const rounded=sound==='fu'?u:round, w=27-3*rounded+spread;
     add('gum',lab+'口腔前庭',cut?24:48,24,(t,a)=>{
       const v=cut?t:t*2-1, z=-v*(25-2*rounded)-(cut?.06:0),f=abs(v),r=sqrt(1-.96*v*v);
       const y=mix(9.5+gap*.25,21,(1+sin(a))/2)*r;
@@ -169,10 +208,10 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
       const mid=-.8-gap*.11,dy=(up?4.8+.98*p:5.6)*r;
       // Keep an open central slit in the teaching model, including the
       // reduced-detail playback mesh. The corners may meet.
-      const h=sound==='fu'
+      const h=sound==='fu'||!keys[sound]
         ? (gap/2)*max(0,1-(v/(.89-.22*rounded))**2)+.58*f*f
         : (gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
-      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3)+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
+      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3*(1-nasal))+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
     });
   }
   return out;

@@ -5,7 +5,7 @@ const read=path=>readFile(new URL('../site/'+path,import.meta.url));
 import {anatomy,glb,projection,raster,lipGuide} from '../site/assets/articulation.js';
 function check(anatomy,glb) {
 let count=0;
-for (const cut of [true,false])for(const sound of ['shi','fu','ra'])for(const phase of [0,.25,.5,.75,1]){
+for (const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const phase of [0,.25,.5,.75,1]){
  const meshes=anatomy(sound,phase,cut);
  for(const {name,p,norm,idx,cap} of meshes) {
   const edges=new Map(),fail=msg=>{throw Error([cut,sound,phase,name,msg].join(' '))};
@@ -30,11 +30,11 @@ for (const cut of [true,false])for(const sound of ['shi','fu','ra'])for(const ph
 }
 return count;
 }
-test('30 configurations have closed oriented meshes and valid GLB bounds',()=>{
-  assert.equal(check(anatomy,glb),30);
+test('130 configurations have closed oriented meshes and valid GLB bounds',()=>{
+  assert.equal(check(anatomy,glb),130);
 });
-test('Six published models match generated geometry and render',async()=>{
-  for(const sound of ['shi','fu','ra'])for(const cut of [true,false]){
+test('26 published models match generated geometry and render',async()=>{
+  for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const cut of [true,false]){
     const bytes=await read('models/'+sound+(cut?'-section':'')+'.glb');
     const meshes=anatomy(sound,.5,cut),out=glb(meshes);
     assert.equal(bytes.length,out.length);
@@ -83,5 +83,46 @@ test('ふ has an open central slit in both meshes and the guide follows its proj
       }
       assert.ok(area>30,'visible gap in '+[preview,cut,yaw,onlyLips]);
     }
+  }
+});
+
+test('vowels differ, ま closes both lips and lowers the velum, and ち・つ release before the vowel',()=>{
+  for(const preview of [true,false]){
+    const pose=(id,phase=.5)=>anatomy(id,phase,true,preview);
+    const gap=g=>{
+      const [upper,lower]=g.filter(m=>m.part==='lip')
+        .map(m=>m.p.filter((v,i,p)=>i%3===1&&Math.abs(p[i+1])<.2));
+      return Math.min(...upper)-Math.max(...lower);
+    };
+    const [a,i,u,e,o]=['a','i','u','e','o'].map(id=>pose(id));
+    assert.ok(gap(a)>gap(e)&&gap(e)>gap(i)&&gap(o)>gap(u));
+    const tongue=g=>g.find(m=>m.part==='tongue').p;
+    assert.equal(new Set([a,i,u,e,o].map(g=>Math.max(...tongue(g).filter((v,i)=>i%3===1)))).size,5);
+    const ma=pose('ma');
+    const uvula=g=>Math.min(...g.find(m=>m.name==='口蓋垂').p.filter((v,i)=>i%3===1));
+    assert.ok(Math.abs(gap(ma))<.001&&uvula(ma)<uvula(a)-5);
+    const clearance=g=>{
+      const edge=(part,select)=>{
+        const {p,cap}=g.find(m=>m.part===part),points=[];
+        for(let k=0;k<cap.length;k+=6){
+          const j=3*cap[k],other=3*cap[k+1];
+          points.push([p[j],select(p[j+1],p[other+1])]);
+        }
+        return points;
+      };
+      const roof=edge('roof',Math.min);
+      return Math.min(...edge('tongue',Math.max).filter(([x])=>x<45).map(([x,y])=>{
+        const k=roof.findIndex(p=>p[0]>=x);
+        const [x0,y0]=roof[k-1],[x1,y1]=roof[k];
+        return y0+(x-x0)*(y1-y0)/(x1-x0)-y;
+      }));
+    };
+    for(const id of ['ta','chi','tsu'])assert.ok(Math.abs(clearance(pose(id)))<.15,id);
+    for(const id of ['chi','tsu']){
+      const narrow=clearance(pose(id,.7));
+      assert.ok(narrow>.5&&narrow<clearance(pose(id,1)),id);
+    }
+    assert.ok(clearance(pose('hi'))>.5&&clearance(pose('hi'))<clearance(i));
+    for(const [id,vowel] of Object.entries({ma:a,ta:a,chi:i,tsu:u,hi:i}))assert.deepEqual(tongue(pose(id,1)),tongue(vowel));
   }
 });

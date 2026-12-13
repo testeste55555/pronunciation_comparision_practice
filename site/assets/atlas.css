@@ -101,3 +101,11 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  .section-mode{left:0;top:2px;bottom:auto}
  .section-mode button{min-height:32px;font-size:13px;padding:5px 8px}
 }
+
+#currentSound{background:var(--mint);color:#082f32;gap:4px;min-width:60px}
+#currentSound svg{width:16px}
+#soundPicker{margin:auto;width:min(430px,96vw);padding-inline:clamp(10px,3vw,18px)}
+#soundGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.5vw,10px)}
+#soundGrid button{font-size:clamp(23px,7vw,32px);min-height:clamp(46px,9vh,66px);border:1px solid var(--line);padding:4px}
+#soundGrid button:not([aria-pressed=true]):not(:hover){background:#1b3146}
+#phases button{padding-inline:4px;white-space:nowrap}

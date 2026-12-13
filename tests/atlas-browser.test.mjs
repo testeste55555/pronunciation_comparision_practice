@@ -17,7 +17,7 @@ function inspect(){
         check(r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&r.width>0,el.id+' outside viewport');
       };
       check(!get('panel').open&&get('desc').getClientRects().length===0,'notes visible');
-      for(const id of ['play','restart','view','speed','repeat','phase','settings','model','intact','section'])fit(get(id));
+      for(const id of ['play','restart','view','speed','repeat','phase','settings','model','prevSound','currentSound','nextSound','intact','section'])fit(get(id));
       check(get('model').getBoundingClientRect().height>innerHeight*.67,'stage too small');
       check(get('view').value==='whole','initial camera');
       check(document.querySelector('[data-sound="fu"]').getAttribute('aria-pressed')==='true','sound');
@@ -30,14 +30,37 @@ function inspect(){
       get('play').click();check(get('play').dataset.running==='false','pause');
       get('settings').click();document.querySelector('[data-step="50"]').click();
       check(!get('panel').open&&get('phase').value==='50','seek');
-      document.querySelector('[data-sound="ra"]').click();
+      get('currentSound').click();
+      check(get('soundPicker').open,'picker');
+      const options=[...document.querySelectorAll('[data-sound]')];
+      check(options.map(b=>b.textContent).join('')==='あいうえおたちつひましふら','kana');
+      options.forEach(fit);
+      options.at(-1).click();
+      check(!get('soundPicker').open&&get('kana').textContent==='ら','pick');
       check(get('section').getAttribute('aria-pressed')==='true'&&get('view').value==='front','section preserved');
       get('intact').click();check(get('intact').getAttribute('aria-pressed')==='true','intact again');
+      get('nextSound').click();check(get('kana').textContent==='あ','wrap next');
+      get('prevSound').click();check(get('kana').textContent==='ら','wrap previous');
+      for(const mode of ['section','intact']){
+        get(mode).click();
+        for(const b of options){
+          get('currentSound').click();b.click();
+          check(get('kana').textContent===b.textContent&&location.hash==='#'+b.dataset.sound,'switch '+b.textContent);
+          check(get(mode).getAttribute('aria-pressed')==='true'&&get('view').value==='front','mode '+b.textContent);
+          get('settings').click();
+          const steps=[...document.querySelectorAll('[data-step]:not([hidden])')];
+          const affricate='ちつ'.includes(b.textContent);
+          check(steps.length===(affricate?4:3),'steps');
+          if('あいうえお'.includes(b.textContent))check(steps[1].textContent==='母音'&&steps[2].textContent==='戻す','vowel');
+          steps[affricate?2:1].click();
+          check(get('phase').value===(affricate?'70':'50'),'seek '+b.textContent);
+        }
+      }
       document.body.setAttribute('data-result','passed');
     }catch(e){document.body.setAttribute('data-result',e.message)}
   });
 }
-test('atlas controls and stage fit a projector and phone', {timeout:50000},async t=>{
+test('atlas controls and stage fit a projector and phone', {timeout:125000},async t=>{
   if(process.env.GITHUB_ACTIONS!=='true'||process.platform!=='linux')return t.skip('GitHub Linux only');
   const chrome='/usr/bin/google-chrome';
   try{await access(chrome)}catch{return t.skip('Chrome unavailable')}
@@ -55,7 +78,7 @@ test('atlas controls and stage fit a projector and phone', {timeout:50000},async
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
     for(const size of ['1280,720','390,844']){
-      const {stdout}=await promisify(execFile)(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'--virtual-time-budget=1800','--dump-dom','http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:20000});
+      const {stdout}=await promisify(execFile)(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'--virtual-time-budget=1800','--dump-dom','http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:56000});
       assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],'passed',size);
     }
   }finally{server.close()}

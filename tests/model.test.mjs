@@ -43,7 +43,7 @@ test('teaching timeline includes a visible consonant, seek, speed, replay and lo
   }
 });
 test('whole and lower views keep both sides and the uncut tongue',()=>{
-  for(const id of ['shi','fu','ra'])for(const t of [0,.5,1]){
+  for(const id of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const t of [0,.5,1]){
     const group=anatomy(id,t,false), enabled=new Set(group.map(m=>m.part));
     const all=visibleParts(group,enabled,'whole');
     assert.equal(all.filter(m=>m.part==='teeth').length,28);
@@ -60,7 +60,7 @@ test('whole and lower views keep both sides and the uncut tongue',()=>{
 test('slow frames preserve contact without slowing each step; preview retains every part',()=>{
   assert.equal(nextTime(0,310,1,false),310);
   assert.equal(phaseAt(nextTime(1000,1400,1,false)),.5);
-  for(const cut of [true,false])for(const sound of ['shi','fu','ra']){
+  for(const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"]){
     const preview=anatomy(sound,.5,cut,true),full=anatomy(sound,.5,cut);
     assert.deepEqual(preview.map(m=>m.name),full.map(m=>m.name));
     for(const [i,m] of preview.entries()){
@@ -69,4 +69,11 @@ test('slow frames preserve contact without slowing each step; preview retains ev
       assert.ok(m.cap.every(h=>h<m.p.length/3));
     }
   }
+});
+
+test('affricates pause for a separate friction stage, including on slow displays',()=>{
+  for(let i=0;i<=100;i++)assert.ok(Math.abs(phaseAt(timeAt(i/100,true),true)-i/100)<1e-8);
+  assert.equal(phaseAt(2500,true),.7);
+  assert.equal(phaseAt(nextTime(2200,1200,1,false,true),true),.7);
+  assert.equal(phaseAt(end,true),1);
 });
