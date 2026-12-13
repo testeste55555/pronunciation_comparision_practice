@@ -17,7 +17,7 @@ function inspect(){
         check(r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&r.width>0,el.id+' outside viewport');
       };
       check(!get('panel').open&&get('desc').getClientRects().length===0,'notes visible');
-      for(const id of ['play','restart','view','speed','repeat','phase','settings','model'])fit(get(id));
+      for(const id of ['play','restart','view','speed','repeat','phase','settings','model','intact','section'])fit(get(id));
       check(get('model').getBoundingClientRect().height>innerHeight*.67,'stage too small');
       check(get('view').value==='whole','initial camera');
       check(document.querySelector('[data-sound="fu"]').getAttribute('aria-pressed')==='true','sound');
@@ -25,9 +25,14 @@ function inspect(){
       get('dismiss').click();
       get('view').value='front';get('view').dispatchEvent(new Event('change'));
       get('play').click();check(get('play').dataset.running==='true','play');
+      get('section').click();
+      check(get('section').getAttribute('aria-pressed')==='true'&&get('play').dataset.running==='true','cut in motion');
       get('play').click();check(get('play').dataset.running==='false','pause');
       get('settings').click();document.querySelector('[data-step="50"]').click();
       check(!get('panel').open&&get('phase').value==='50','seek');
+      document.querySelector('[data-sound="ra"]').click();
+      check(get('section').getAttribute('aria-pressed')==='true'&&get('view').value==='front','section preserved');
+      get('intact').click();check(get('intact').getAttribute('aria-pressed')==='true','intact again');
       document.body.setAttribute('data-result','passed');
     }catch(e){document.body.setAttribute('data-result',e.message)}
   });

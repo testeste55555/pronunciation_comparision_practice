@@ -8,7 +8,7 @@ const sounds={
 };
 const canvas=$('model'),ctx=canvas.getContext('2d');
 let sound=Object.hasOwn(sounds,location.hash.slice(1))?location.hash.slice(1):'shi';
-let view='whole',phase=.5,zoom=1,yaw,pitch,focus,cut,group,meshes=[],ids;
+let view='whole',phase=.5,zoom=1,yaw,pitch,focus,cut=false,group,meshes=[],ids;
 let labelTimer;
 let enabled=new Set(),pending=0,timer,drag=null,low=false;
 let running=false,elapsed=0,previous=null,tickId=0;
@@ -25,6 +25,8 @@ function sync(){
  syncPhase();
  $('picked').textContent='';
  $('view').value=view;
+ $('intact').setAttribute('aria-pressed',String(!cut));
+ $('section').setAttribute('aria-pressed',String(cut));
  for(const [key,value] of Object.entries({sound,part:enabled})){
    document.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(key==='part'?enabled.has(b.dataset.part):b.dataset[key]===String(value))));
  }
@@ -38,17 +40,21 @@ function syncPhase(){
 }
 function camera(){
  zoom=1;focus=null;
- [yaw,pitch]=({section:sound==='fu'?[-.17,.025]:[-.31,.16],whole:sound==='fu'?[-1.29,.04]:[-1.12,.3],front:[-Math.PI/2,0],lower:[-1.05,.75],top:[-1.57,1.32],close:sound==='fu'?[-Math.PI/2,0]:[0,0]})[view];
- if(view==='close')focus=sounds[sound][5];
+ [yaw,pitch]=({section:sound==='fu'?[-.17,.025]:[-.31,.16],whole:sound==='fu'?[-1.29,.04]:[-1.12,.3],front:[-Math.PI/2,0],lower:[-1.05,.75],top:[-1.57,1.32],close:sound==='fu'?[-Math.PI/2,0]:[0,0]})[cut&&view==='whole'?'section':view];
+ if(view==='close'){
+   focus=sounds[sound][5];
+   if(cut&&sound==='fu'){yaw=0;focus=[-10,-1,0,45]}
+   if(!cut&&sound!=='fu'){yaw=-.68;pitch=.15;focus=[22,3,0,80]}
+ }
  if(view==='lower')focus=[30,-13,0,104];
  if(view==='front')focus=[36,-8,0,116];
  if(view==='whole')focus=sound==='fu'?[38,-8,0,118]:[38,0,0,132];
- if(view==='section')focus=sound==='fu'?[39,-8,0,125]:[40,-8,0,122];
+ if(cut&&view==='whole')focus=sound==='fu'?[39,-8,0,125]:[40,-8,0,122];
  if(view==='top')focus=[38,-8,0,89];
 }
 function preset(name){
- view=name;camera();cut=view==='section'||(view==='close'&&sound!=='fu');
- enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'&&sound==='fu'?['lip']:parts);
+ view=name;camera();
+ enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'?(sound==='fu'?['lip']:['tongue','roof']):parts);
  rebuild();
 }
 function rebuild(){group=anatomy(sound,phase,cut,running);sync()}
@@ -151,7 +157,7 @@ function paint(){
  const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
  // Use the available width in portrait while keeping space for the zoom controls.
- const portraitScale=({whole:1.31,front:1.32,lower:1.16,top:1.48})[view]||1;
+ const portraitScale=cut&&view==='whole'?1:({whole:1.31,front:1.32,lower:1.16,top:1.48})[view]||1;
  const fit=Math.max(1,Math.min(portraitScale,h/(.81*w)));
  const cam=projection(w,h,yaw,pitch,zoom*fit,focus);
  meshes=visibleParts(group,enabled,view);
@@ -162,7 +168,7 @@ function paint(){
  const guide=phase===.5&&sound==='shi'&&cut&&enabled.has('tongue')&&enabled.has('roof')&&Math.abs(yaw)<.85&&Math.abs(pitch)<.58;
  if(guide)gapGuide(cam);
  const key='tongue';
- if(sound!=='fu'&&phase===.5&&enabled.has(key)&&(view==='section'||view==='close')&&Math.abs(yaw)<1.8&&Math.abs(pitch)<.58){
+ if(sound!=='fu'&&phase===.5&&enabled.has(key)&&cut&&(view==='whole'||view==='close')&&Math.abs(yaw)<1.8&&Math.abs(pitch)<.58){
    const [x,y]=cam.point(...sounds[sound][4]);
    const r=ratio*(view==='close'?26:15);
    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
@@ -199,6 +205,12 @@ canvas.onkeydown=e=>{
  const actions={ArrowUp:()=>rotate(0,.12),ArrowDown:()=>rotate(0,-.12),ArrowLeft:()=>rotate(.12,0),ArrowRight:()=>rotate(-.12,0),'+':()=>scale(1.15),'=':()=>scale(1.15),'-':()=>scale(1/1.15),Home:()=>{camera();drawSoon()}};
  if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
 };
+function setSection(value){
+ if(cut===value)return;
+ cut=value;camera();rebuild();
+}
+$('intact').onclick=()=>setSection(false);
+$('section').onclick=()=>setSection(true);
 $('view').onchange=e=>preset(e.target.value);
 const panel=$('panel');
 $('settings').onclick=()=>{pause();panel.showModal()};

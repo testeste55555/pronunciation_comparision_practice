@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="日本語のし・ふ・らの調音部位を、回転できる立体と正中断面で確認する教師用試作モデル。">
 <title>口の中をみる ｜ 調音の3Dモデル</title>
-<link rel="stylesheet" href="assets/atlas.css?v=6">
+<link rel="stylesheet" href="assets/atlas.css?v=7">
 </head>
 <body>
 <main>
@@ -24,6 +24,10 @@
   </header>
   <div id="stage">
     <canvas id="model" tabindex="0" aria-label="調音の立体模型。ドラッグまたは矢印キーで回転、プラスとマイナスで拡大縮小、スペースで再生と一時停止"></canvas>
+    <div class="section-mode" role="group" aria-label="模型の切断">
+      <button id="intact" aria-pressed="true">切断なし</button>
+      <button id="section" aria-pressed="false">断面</button>
+    </div>
     <div class="tools">
       <button id="plus" aria-label="拡大" title="拡大"><svg aria-hidden="true" viewBox="0 0 24 24" class="plus"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset" aria-label="視点を戻す" title="視点を戻す"><svg aria-hidden="true" viewBox="0 0 24 24" class="reset"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button id="minus" aria-label="縮小" title="縮小"><svg aria-hidden="true" viewBox="0 0 24 24" class="minus"><path d="M5 12h14"/></svg></button>
     </div>
@@ -31,7 +35,7 @@
   </div>
   <div class="dock">
     <label class="camera"><svg aria-hidden="true" viewBox="0 0 24 24" class="cube"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg><select id="view" aria-label="視点">
-      <option value="whole">全体</option><option value="front">正面</option><option value="section">正中断面</option>
+      <option value="whole">全体</option><option value="front">正面</option>
       <option value="close">調音部を拡大</option><option value="lower">舌と下の歯</option><option value="top">舌を上から</option>
     </select><svg aria-hidden="true" viewBox="0 0 24 24" class="down"><path d="m6 9 6 6 6-6"/></svg></label>
     <button id="play" aria-controls="model phase"><svg aria-hidden="true" viewBox="0 0 24 24" class="play"><path fill="currentColor" d="M6 4v16l14-8Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="pause"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg><span>再生</span></button>
@@ -66,5 +70,5 @@
 </ul>
 </details>
 </dialog>
-<script type="module" src="assets/atlas.js?v=6"></script>
+<script type="module" src="assets/atlas.js?v=7"></script>
 </body></html>

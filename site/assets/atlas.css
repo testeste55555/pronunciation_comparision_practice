@@ -89,3 +89,15 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  .sounds button{min-height:36px;padding-block:3px;font-size:22px}
  .tools button{min-height:36px}
 }
+
+.section-mode{position:absolute;left:0;top:12px;display:flex;background:var(--glass);border:1px solid var(--line);border-radius:15px;padding:3px;gap:3px}
+.section-mode button{font-size:16px;padding:7px 15px}
+@media(max-width:770px){
+ .section-mode{top:auto;bottom:6px}
+ .section-mode button{font-size:14px;min-height:36px;padding:6px 9px}
+ #picked:not(:empty){bottom:58px}
+}
+@media(min-width:571px) and (max-height:480px){
+ .section-mode{left:0;top:2px;bottom:auto}
+ .section-mode button{min-height:32px;font-size:13px;padding:5px 8px}
+}
