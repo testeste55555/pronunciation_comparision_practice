@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日本語発音の比較図鑑 ｜ 口の動きを見比べる</title>
+<meta name="description" content="日本語の発話で気づいた違いを、2つの3D口腔模型で確かめる教師用比較図鑑。調音の位置・接触・開放を同じ時間軸で観察できます。">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main>
+<header>
+ <h1><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M16 5a13 13 0 0 0 0 26V5Z" fill="#ffd4a2"/><path d="M20 5a13 13 0 0 1 0 26V5Z" fill="#71e5d3"/></svg>日本語発音の比較図鑑</h1>
+ <div id="languages" role="group" aria-label="母語"></div>
+ <button id="details" aria-haspopup="dialog">根拠・使い方</button>
+</header>
+<section class="choose" aria-label="比較する音">
+ <div class="caption">日本語の音</div><div id="targets" role="group" aria-label="対象音"></div>
+ <button id="otherWord" hidden title="比較する日本語の単語録音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14"/></svg><span></span></button>
+ <button id="hear" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14"/></svg><span></span></button>
+</section>
+<div class="bar">
+ <button id="basis" aria-haspopup="dialog"></button><span id="warning"></span>
+ <div class="views" role="group" aria-label="視点">
+  <button data-view="section">断面</button><button data-view="whole">立体</button><button data-view="front">正面</button>
+ </div>
+</div>
+<div class="stage">
+ <section class="pane alt">
+  <div class="panel-title"><small id="leftTag">比較候補</small><strong id="altText"></strong><span id="altIpa"></span></div>
+  <canvas tabindex="0" id="left" aria-label="比較する形。ドラッグまたは矢印キーで左右を同時に回転"></canvas>
+  <p id="leftNote"></p>
+ </section>
+ <section class="pane jp">
+  <div class="panel-title"><small>共通語の例</small><strong id="target"></strong><span id="jpIpa"></span></div>
+  <canvas tabindex="0" id="right" aria-label="日本語の目標例。ドラッグまたは矢印キーで左右を同時に回転"></canvas>
+  <p id="rightNote"></p>
+ </section>
+</div>
+<div class="toolbar">
+ <div class="playback">
+  <button id="play" aria-pressed="false">▶ 再生</button>
+  <button id="start" title="最初から再生" aria-label="最初から再生">↺</button>
+  <select id="speed" aria-label="再生速度"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option></select>
+ </div>
+ <div class="timeline"><input type="range" id="time" min="0" max="100" value="50" aria-label="左右共通の再生位置"><div id="stages" role="group" aria-label="観察する段階"></div></div>
+ <div class="tools"><button id="mark" aria-pressed="true">目印</button><button id="minus" aria-label="縮小">−</button><button id="reset">戻す</button><button id="plus" aria-label="拡大">＋</button></div>
+</div>
+<footer>
+ <div id="tip" role="status"></div>
+ <button id="simple" aria-pressed="false">やさしい日本語</button>
+</footer>
+</main>
+<dialog id="panel" aria-labelledby="title">
+ <div class="top"><h2 id="title">この比較の根拠</h2><button id="close">閉じる</button></div>
+ <p id="context"></p><p id="note"></p><p id="region"></p>
+ <h3>調音の違い</h3><p id="explain"></p>
+ <h3>操作</h3>
+ <p>本人の発話を聞き、近い例がある場合に選びます。左右のどちらをドラッグしても一緒に回転します。「戻す」で視点と倍率を初期化します。点線は観察位置です。</p>
+ <p>音声ボタンでは日本語の単語録音を原速で再生します。ボタンが2つある場合、左から各模型に対応する別の単語です。模型は観察用のスロー再生です。実測の時間や学習者本人の動きは示していません。</p>
+ <h3>参照資料</h3><ul id="sources"></ul>
+ <p>教師の検討用・未監修。母語による個人の発音判定や採点はできません。マイクや録音の送信は使用しません。</p>
+</dialog>
+<script type="module" src="viewer.js?v=1"></script>
+</body></html>

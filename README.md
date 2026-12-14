@@ -1,8 +1,14 @@
-# 発音比較・口腔図アプリ
+# 日本語の調音図鑑と日本語発音の比較図鑑
 
-技能実習生・育成就労生等への日本語発音指導を想定した、教師提示中心の静的Webアプリです。
+3D口腔模型を共有する独立した2つのWebアプリです。日本語教師をめざす方は[調音図鑑](https://testeste55555.github.io/pronunciation_comparision_practice/)から、学習者の発話との違いを検討する方は[比較図鑑](https://testeste55555.github.io/pronunciation_comparision_practice/compare/)から開けます。
 
-> **現在はUI・構造確認用仮モデルです。音声学的監修前のため授業には使用できません。**
+> **音声学的監修前のため、授業での使用は未承認です。**
+
+## 日本語発音の比較図鑑
+
+[ベトナム語・9例](https://testeste55555.github.io/pronunciation_comparision_practice/compare/#vi/sha) ｜ [セブアノ語・7例](https://testeste55555.github.io/pronunciation_comparision_practice/compare/#ceb/e) ｜ [操作と各例のリンク](docs/COMPARISON.md) ｜ [根拠資料](sources/COMPARISON.md)
+
+共通語の例と比較候補を同じ向き・同じ段階で並べます。発話報告、聞き取り研究、観察仮説を区別しています。口の形は説明用の推定です。
 
 ## 日本語の調音図鑑（監修前）
 
@@ -24,7 +30,7 @@
 
 `https://testeste55555.github.io/pronunciation_comparision_practice/`
 
-## 現在の試作範囲
+## 従来の2D版の試作範囲
 
 - 日本語：東京方言を基礎とする共通語モデル
 - 比較候補：北部ベトナム語・ハノイ系

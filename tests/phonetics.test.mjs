@@ -58,5 +58,5 @@ test('both Pages layouts start in 3D and retain the old teacher screen',async()=
     assert.match(page,/destination.hash=location.hash/);
   }
   assert.match(await read('site/teacher.html'),/openLearnerButton/);
-  assert.match(await read('site/atlas.html'),/teacher\.html/);
+  assert.doesNotMatch(await read('site/atlas.html'),/teacher\.html|compare\//);
 });

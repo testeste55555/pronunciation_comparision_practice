@@ -1,3 +1,4 @@
+import './comparison.test.mjs';
 import './phonetics.test.mjs';
 import './atlas-browser.test.mjs';
 import './articulation.test.mjs';

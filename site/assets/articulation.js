@@ -161,7 +161,22 @@ function posture(sound,t){
   const blend=(a,b,c)=>mix(t<=.5?a:c,b,u);
   return {shape:k.hold.map((v,i)=>blend(k.start[i],v,k.end[i])),gap:blend(...k.gaps),jaw:blend(...k.jaw),u};
 }
-function anatomy(sound='shi',t=.5,cut=true,preview=false){
+// Optional contrasts used only by the comparison atlas. No learner scans.
+function contrastPose(sound,t,variant){
+  if(variant==='si'||variant==='za-fricative'){
+    const right=variant==='si'?vowels.i:vowels.a;
+    return t<.5?between(rest,contact.s,(1-cos(2*pi*t))/2):
+      between(contact.s,right,(1+cos(2*pi*t))/2);
+  }
+  if(variant==='trill'){
+    // Three illustrative touches; neither frequency nor duration is measured.
+    const p=t<=.35?t/.7:t>=.65?.5+(t-.65)/.7:
+      .5-.19*sin((t-.35)*pi/.15)**2;
+    return posture('ra',p);
+  }
+  return posture(sound,t);
+}
+function anatomy(sound='shi',t=.5,cut=true,preview=false,variant=''){
   const out=[],M=cut?24:48;
   // Keep the same pose and closed contours, with fewer samples during motion.
   function add(part,name,n,m,fn,section=false){
@@ -171,7 +186,7 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
     }
     out.push(solid(part,name,n,m,fn,section));
   }
-  const {shape:q,gap,jaw,u,round=0,spread=0,nasal=0,groove=0,seal=0}=posture(sound,t);
+  const {shape:q,gap,jaw,u,round=0,spread=0,nasal=0,groove=0,seal=0}=contrastPose(sound,t,variant);
   // Hinge the velum at the back of the hard palate. The nasal cavity
   // itself is outside this model.
   function velum(x,y,z){
@@ -257,6 +272,7 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
         });
       });
     }
+    const dental=variant==='labiodental'?u:0;
     const rounded=sound==='fu'?u:round, w=27-3*rounded+spread;
     add('gum',lab+'口腔前庭',cut?24:48,24,(t,a)=>{
       const v=cut?t:t*2-1, z=-v*(25-2*rounded)-(cut?.06:0),f=abs(v),r=sqrt(1-.96*v*v);
@@ -271,7 +287,16 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
       const h=sound==='fu'||!keys[sound]
         ? (gap/2)*max(0,1-(v/(.89-.22*rounded))**2)+.58*f*f
         : (gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
-      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3*(1-nasal-seal))+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
+      const x=-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3*(1-nasal-seal))+2*sin(a);
+      const y=mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f);
+      if(!dental)return [x,y,z];
+      const center=dental*exp(-((f/.48)**4));
+      if(up)return [x-.65*center,y+4.5*center,z];
+      // Roll the lower lip toward the incisal edge. Keep its posterior
+      // surface below the teeth as the lower lip rises.
+      const inward=1/(1+exp((x+3)*.33));
+      const shifted=x+center*inward*9.7;
+      return [shifted,y+center*(3.75-1.25*max(0,shifted+1.6)),z];
     });
   }
   return out;
