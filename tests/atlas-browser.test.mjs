@@ -78,6 +78,9 @@ function inspect(){
           }
         }
         click('blind');check(get('listen').hidden&&get('second').textContent==='2'&&!window.atlasState().marks,'blind');
+        check(get('settings').hidden&&get('blind').textContent==='かな表示','answer hidden and return labelled');
+        const style=getComputedStyle(get('blind'));
+        check(style.backgroundColor===getComputedStyle(get('first')).backgroundColor,'blind button contrast');
         click('blind');click('reset');click('play');click('second');
         check(get('play').dataset.running==='false'&&get('phase').value==='50','playing switch');
         click('leave');check(before===snap()&&get('kana').textContent==='ら','restore');

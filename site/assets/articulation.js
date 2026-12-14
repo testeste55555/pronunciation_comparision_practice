@@ -237,7 +237,9 @@ function projection(w,h,yaw,pitch,zoom,focus){
     const key=max(0,-.47*a+.65*c+.59*d),rim=max(0,.8*a+.6*c);
     return [.65+.42*key+.13*rim+.09*c,29*max(0,-.26*a+.36*c+.897*d)**24];
   }
-  return {point,light,scale};
+  // Only the true side view clearly separates midline and far surfaces.
+  const profile=max(0,1-5*(abs(yaw)+abs(pitch)));
+  return {point,light,scale,profile};
 }
 function raster(meshes,cam,w,h,buf,fast=false){
   const depth=new Float32Array(w*h).fill(-1e5),ids=new Uint8Array(w*h);
@@ -279,7 +281,12 @@ function raster(meshes,cam,w,h,buf,fast=false){
             if(far)for(let c=0;c<3;c++)buf[q+c]=.38*buf[q+c]+45;
             if(sectioned&&!section&&(part==='tongue'||part==='roof')&&z<0){
               const shade=max(.45,1+z/(cam.scale*9));
-              for(let c=0;c<3;c++)buf[q+c]*=shade;
+              // Preserve the full section, subdue tissue behind it. No
+              // artificial opening is drawn between touching contours.
+              const fade=.87*cam.profile;
+              buf[q]=mix(buf[q]*shade,22,fade);
+              buf[q+1]=mix(buf[q+1]*shade,35,fade);
+              buf[q+2]=mix(buf[q+2]*shade,46,fade);
             }
           }
         }

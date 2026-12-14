@@ -175,3 +175,25 @@ test('front rendering without guide preserves the central slit, seal and vowel o
    assert.equal(gap('ma'),0);assert.ok(gap('fu')>8);assert.ok(gap('o')>gap('u'));
  }
 });
+
+test('the comparison view separates midline closure and release without a marker',()=>{
+ for(const [id,x] of [['chi',19],['tsu',11.5]])for(const quick of [false,true]){
+   const w=420,h=280,cam=projection(w,h,0,0,1,[19,5,0,58]);
+   const col=Math.round(cam.point(x,0,0)[0]);
+   const separation=phase=>{
+     const meshes=anatomy(id,phase,true,quick).filter(m=>['tongue','teeth','roof'].includes(m.part));
+     const buf=new Uint8ClampedArray(4*w*h);
+     raster(meshes,cam,w,h,buf,quick);
+     // Count the dark band between the light hard palate and the red cut.
+     let upper=-1;
+     for(let y=0;y<h;y++){
+       const j=4*(w*y+col);
+       if(buf[j]>180&&buf[j+1]>120)upper=y;
+       if(upper>=0&&buf[j]>105&&buf[j+1]<100)return y-upper-1;
+     }
+     throw Error('missing cut');
+   };
+   assert.ok(separation(.5)<=3,id+' closure');
+   assert.ok(separation(.7)>6,id+' release');
+ }
+});

@@ -1,5 +1,5 @@
-import {anatomy,projection,raster,palette,glb,lipGuide} from './articulation.js?v=9';
-import {end,flowEnd,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=9';
+import {anatomy,projection,raster,palette,glb,lipGuide} from './articulation.js?v=10';
+import {end,flowEnd,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=10';
 const $=id=>document.getElementById(id);
 const sounds={
  a:["あ","[a]　母音","口を大きく開ける","下あごを下げ、舌を低い位置に置きます。",[29,-2,0],[27,0,0,88]],
@@ -25,8 +25,8 @@ let running=false,elapsed=0,previous=null,tickId=0;
 const pairs={'fu-ma':['fu','ma'],'u-o':['u','o'],'chi-tsu':['chi','tsu']};
 const words={a:'あめ',i:'いぬ',u:'うみ',e:'えき',o:'おと',ta:'たまご',chi:'ちず',tsu:'つぎ',hi:'ひと',ma:'まど',shi:'した',fu:'ふね',ra:'さら'};
 const cues={
- a:'くちを おおきく あけます。',i:'くちを すこし よこに ひきます。',u:'くちを ちいさく あけます。',e:'「い」より すこし あけます。',o:'くちを まるく します。',
- ta:'したを つけて、すぐ はなします。',chi:'したの まえの ほうを つけて、すこし はなします。',tsu:'うえの はの すぐ うしろで、つけて はなします。',
+ a:'くちを おおきく あけます。',i:'くちを すこし よこに ひきます。',u:'くちを ちいさく あけます。',e:'「い」より くちを あけます。',o:'くちを まるく します。',
+ ta:'したを つけて、すぐ はなします。',chi:'したの まえの ほうを つけて、すこし はなします。',tsu:'うえの はの うしろに したを つけて、はなします。',
  hi:'したの まんなかを あげます。',ma:'くちを とじて、ひらきます。',shi:'したの まえを あげて、いきを だします。',fu:'くちを とじないで、いきを だします。',ra:'したの さきを かるく いっかい つけます。'
 };
 let pair=null,backup=null,blind=false,guides=true,flow=false;
@@ -94,6 +94,9 @@ function syncPair(){
  $('solo').hidden=$('compare').hidden=!!pair;
  $('stops').hidden=pair!=='chi-tsu';
  $('blind').setAttribute('aria-pressed',String(blind));
+ $('blind').textContent=blind?'かな表示':'形だけ';
+ $('settings').hidden=blind;
+ $('stops').setAttribute('aria-label',blind?'動きの段階':'ち・つの形');
  $('blind').title=blind?'かなと音声を戻す':'かな・目印・音声を隠す';
  $('listen').hidden=blind;
  $('guides').disabled=blind;

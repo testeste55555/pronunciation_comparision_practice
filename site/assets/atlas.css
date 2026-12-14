@@ -161,3 +161,9 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  #listen{bottom:3px}
  #hear,#stops button{min-height:32px;font-size:14px;padding:4px 8px}
 }
+
+#blind[aria-pressed=true]{background:var(--mint);color:#082f32}
+#reset{flex-direction:column;gap:1px;padding-inline:5px;font-size:12px}
+#reset span{font-weight:650;line-height:1.1}
+@media(max-width:570px),(max-height:480px){#reset svg{display:none}}
+@media(max-width:388px){#compare,#blind{top:99px;left:10px;z-index:2}}
