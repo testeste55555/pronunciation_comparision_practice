@@ -4,3 +4,4 @@ exclude:
   - docs
   - tests
   - scripts
+  - sources

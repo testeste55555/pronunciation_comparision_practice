@@ -1,0 +1,182 @@
+[
+  {
+    "id": "G01",
+    "file": "openstax/2303_Anatomy_of_Nose-Pharynx-Mouth-Larynx.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/2303_Anatomy_of_Nose-Pharynx-Mouth-Larynx.jpg",
+    "git_blob_sha1": "1bcc9028bfa9a0fe47942e1eddb6b2994930048d",
+    "bytes": 830796,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/2406_Structures_of_the_Mouth.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/2406_Structures_of_the_Mouth.jpg",
+    "git_blob_sha1": "cfcdd5311cda68d1f346577254fb685c85253673",
+    "bytes": 397429,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/2410_Permanent_and_Deciduous_TeethN.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/2410_Permanent_and_Deciduous_TeethN.jpg",
+    "git_blob_sha1": "455840e5c1bd8e670cbbe8fc660ec125c5fae9e5",
+    "bytes": 343734,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/706_Sagittal_Section_of_Skull-01.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/706_Sagittal_Section_of_Skull-01.jpg",
+    "git_blob_sha1": "735a92680826ad9b44313dd2f6bfc1626111fd46",
+    "bytes": 1285119,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/707_Superior-Inferior_View_of_Skull_Base-01.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/707_Superior-Inferior_View_of_Skull_Base-01.jpg",
+    "git_blob_sha1": "dfb835b7786445b815d7558a245ecdb6f5da07fc",
+    "bytes": 1910702,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/711_Maxilla.jpg",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "media/711_Maxilla.jpg",
+    "git_blob_sha1": "c49b68a46ff833dbb6ec886575d330588c7ef22e",
+    "bytes": 170065,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G01",
+    "file": "openstax/LICENSE",
+    "repository": "openstax/osbooks-anatomy-physiology",
+    "commit": "b0058a743bdd2cc08196abaaa7d5469970c0d80c",
+    "path": "LICENSE",
+    "git_blob_sha1": "b86697438e367d72c708340ff03d1229e94d0530",
+    "bytes": 19104,
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/f.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/f.svg",
+    "git_blob_sha1": "ba08a1da8ea7af5fdd5f227c826bb692a157f6fd",
+    "bytes": 15272,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/m.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/m.svg",
+    "git_blob_sha1": "2735e2adbe948e0afb4d697ab96741257ef901c5",
+    "bytes": 15749,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/neutral.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/neutral.svg",
+    "git_blob_sha1": "fed35bbdaf29939a4d8601e1449e2153767d7f74",
+    "bytes": 15376,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/s_laminal.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/s_laminal.svg",
+    "git_blob_sha1": "9d73b0a8062a94f3a34b6bb5f9cadfe297b681ed",
+    "bytes": 15385,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/t.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/t.svg",
+    "git_blob_sha1": "cb6e70661607365d85c9dc82e5bff49f5bd58f15",
+    "bytes": 15211,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/c-cedilla.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/ç.svg",
+    "git_blob_sha1": "2910940d49ea13a8b334923f43131c4518f30b38",
+    "bytes": 15432,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/esh_laminal.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/consonants/svg/ʃ_laminal.svg",
+    "git_blob_sha1": "6fd51eb0baef501a072aca284b65715ffd93019a",
+    "bytes": 15344,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/a.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/vowels/svg/a.svg",
+    "git_blob_sha1": "91feb249eb3fb82d71dc65e29ea7c280b4940819",
+    "bytes": 15970,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/i.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/vowels/svg/i.svg",
+    "git_blob_sha1": "4d0f137ed8608cb7df2b65564a0b1c6b9f9f5ff9",
+    "bytes": 15781,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/u.svg",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "midsaggital_articulations/vowels/svg/u.svg",
+    "git_blob_sha1": "209b32dbc2ec24128386999bbf7349f4e878557a",
+    "bytes": 15807,
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "G02",
+    "file": "uw/LICENSE",
+    "repository": "drammock/phonetics-teaching-assets",
+    "commit": "4d02e4aadcef2f8f6b92d2e55b43e8d61e8ce39e",
+    "path": "LICENSE",
+    "git_blob_sha1": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+    "bytes": 7048,
+    "license": "CC0-1.0"
+  }
+]

@@ -8,7 +8,7 @@
 
 [3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)と、上部のかなを押して「あ・い・う・え・お」「た・ち・つ・ひ・ま」「し・ふ・ら」の13音を選べます。左右の矢印で前後の音に移れます。初期表示は「切断なし」です。模型の横の「断面」で手前半分を除きます。音や視点を変えても選択は保たれます。「再生」で口の動きを確認できます。右上の「解説・設定」で動きの段階、表示部位、静止模型のGLB保存を選べます。
 
-[参照画像・設計・26種類のGLB](docs/ARTICULATION_3D.md) ・ [作業方針](AGENTS.md)
+[参照資料・原図・13音の検索表](sources/README.md) ・ [参照画像・設計・26種類のGLB](docs/ARTICULATION_3D.md) ・ [作業方針](AGENTS.md)
 
 ## 公開URL
 

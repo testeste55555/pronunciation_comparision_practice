@@ -1,0 +1,14 @@
+kana,app_id,jtext,text,phoneme,slide,ser,model_focus_ipa
+あ,a,ア,a,a,MU1,1,a
+い,i,イ,i,i,MU1,2,i
+う,u,ウ,u,u,MU1,3,ɯ
+え,e,エ,e,e,MU1,4,e
+お,o,オ,o,o,MU1,5,o
+た,ta,タ,ta,ta,MU2,1,t
+ち,chi,チ,ci,ci,MU2,2,tɕ
+つ,tsu,ツ,cu,cu,MU2,3,ts
+ひ,hi,ヒ,hi,hi,MU2,20,ç
+ま,ma,マ,ma,ma,MU3,19,m
+し,shi,シ,si,si,MU1,20,ɕ
+ふ,fu,フ,hu,hu,MU2,21,ɸ
+ら,ra,ラ,ra,ra,MU4,1,ɾ
