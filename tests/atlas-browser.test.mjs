@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import {readFile,access} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
+
 
 function inspect(){
   const get=id=>document.getElementById(id);
   const check=(ok,text)=>{if(!ok)throw Error(text)};
+  const report=value=>fetch('/result',{method:'POST',body:value});
   window.addEventListener('load',async()=>{
     try{
       const fit=el=>{
@@ -95,8 +96,8 @@ function inspect(){
           check(clip.duration>.15&&clip.duration<4&&clip.getChannelData(0).some(x=>Math.abs(x)>.02),'invalid '+src);
         }
       }
-      document.body.setAttribute('data-result','passed');
-    }catch(e){document.body.setAttribute('data-result',e.message)}
+      await report('passed');
+    }catch(e){await report(e.message)}
   });
 }
 test('atlas controls and stage fit a projector and phone', {timeout:125000},async t=>{
@@ -120,7 +121,16 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
     const voice='assets/audio/public/'+id+'.mp3';
     files.set('/'+voice,['audio/mpeg',await readFile(new URL('../site/'+voice,import.meta.url))]);
   }
+  // Wait for the real decoder. Virtual time can expire between two
+  // decodeAudioData promises before Chrome has dispatched the callbacks.
+  let finish;
   const server=createServer((req,res)=>{
+    if(req.method==='POST'&&req.url==='/result'){
+      let result='';
+      req.on('data',data=>{if(result.length<300)result+=String(data).slice(0,300)});
+      req.on('end',()=>{res.writeHead(204).end();finish(result)});
+      return;
+    }
     const file=files.get(req.url.split('?')[0]);
     if(!file){res.writeHead(404).end();return}
     res.writeHead(200,{'Content-Type':file[0]+'; charset=utf-8'}).end(file[1]);
@@ -128,9 +138,15 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
     for(const size of ['1280,720','1024,768','390,844']){
-      const {stdout}=await promisify(execFile)(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'--virtual-time-budget=10000','--dump-dom','http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:56000});
-      const result=stdout.match(/data-result="([^"]+)"/)?.[1];
-      assert.equal(result,'passed',size+' '+result);
+      const completed=new Promise(resolve=>{finish=resolve});
+      const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:36000},err=>finish(err?.message||'early exit'));
+      try{
+        const result=await completed;
+        assert.equal(result,'passed',size+' '+result);
+      }finally{
+        const exited=new Promise(resolve=>child.once('close',resolve));
+        if(child.exitCode===null&&child.signalCode===null){child.kill();await exited}
+      }
     }
   }finally{server.close()}
 });
