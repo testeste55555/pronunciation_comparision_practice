@@ -1,3 +1,4 @@
+import {searchIndex,rowsByGroup} from '../site/assets/lookup.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -79,4 +80,26 @@ test('each gesture stop identifies its symbol and matches the selected moment',(
   }
   assert.equal(cueFor(kana.za,phonetics.za,.5,'za-fricative').event,'friction');
   assert.equal(cueFor(kana.ra,phonetics.ra,.35,'trill').event,'trill');
+});
+
+test('typed lookup covers kana, exact phonetic classes, compound terms and IPA',()=>{
+  assert.deepEqual(rowsByGroup.flat(2),order);
+  assert.ok(rowsByGroup.flat().every(ids=>ids.length>0&&ids.length<=5));
+  for(const id of order){
+    const p=phonetics[id];
+    assert.deepEqual(searchIndex(kana[id].label),[id]);
+    assert.ok(searchIndex(p.ipa).includes(id));
+    if(p.place)assert.deepEqual(searchIndex(p.place+p.manner),related(p.place,p.manner));
+  }
+  for(const name of Object.keys(places))assert.deepEqual(searchIndex(name),related(name));
+  for(const name of Object.keys(manners))assert.deepEqual(searchIndex(name),related('',name));
+  for(const term of ['硬口蓋 摩擦音','摩擦　硬口蓋','こうこうがい まさつおん','[ç]']){
+    assert.deepEqual(searchIndex(term),['hi','hya','hyu','hyo']);
+  }
+  assert.deepEqual(searchIndex('ﾌ'),['fu']);
+  assert.deepEqual(searchIndex('ハ行'),['ha','hi','fu','he','ho']);
+  assert.deepEqual(searchIndex('無声 両唇 破裂音'),['pa','pi','pu','pe','po','pya','pyu','pyo']);
+  assert.deepEqual(searchIndex('歯茎 摩擦音'),['sa','su','se','so']);
+  assert.deepEqual(searchIndex('声門 鼻音'),[]);
+  assert.deepEqual(searchIndex('<b>'),[]);
 });

@@ -1,3 +1,4 @@
+import {rowsByGroup,searchIndex} from './lookup.js?v=17';
 import {phonetics,places,manners,related} from './phonetics.js?v=14';
 import {cueFor,drawCue,drawSymbol,symbols} from './gesture.js?v=16';
 import {kana,order,asKatakana} from './kana.js?v=12';
@@ -233,11 +234,15 @@ const names={place:'調音点',manner:'調音法'};
 let axis='kana',primary='',other='',page=0,choosing=false,firstPick=null;
 let active=null;
 const buttons=new Map();
+const search=$('findSound');
+let slice=0,results=[],visibleIds=[];
+const perPage=6;
+const query=()=>search.value.trim();
 const filterIds=()=>axis==='place'?related(primary,other):related(other,primary);
 const currentIndex=()=>active?active.ids:order;
 
-function setAxis(next,preferred='',secondary=''){
- axis=next;
+function setAxis(next,preferred='',secondary='',focusId=''){
+ search.value='';axis=next;
  primary=axis==='kana'?'':preferred||phonetics[sound][axis]||Object.keys(axes[axis])[0];
  other=secondary;
  for(const b of document.querySelectorAll('[data-axis]')){
@@ -255,7 +260,7 @@ function setAxis(next,preferred='',secondary=''){
      $('facets').append(b);
    }
  }
- choosePage(page);
+ choosePage(page,0,focusId);
 }
 function updateFilters(){
  const second=axis==='place'?'manner':'place';
@@ -268,39 +273,70 @@ function updateFilters(){
  choices.replaceChildren(new Option('すべて',''),...valid.map(name=>new Option(name,name)));
  choices.value=other;
  const results=filterIds();
- $('matches').textContent=results.length+' 件';
- return new Set(results);
+ return results;
 }
 let compareList=false;
-function choosePage(n){
+function choosePage(n,offset=0,focusId=''){
  page=n;
- const reverse=axis!=='kana',shown=reverse?updateFilters():null;
- $('soundGrid').dataset.group=reverse?'reverse':n;
+ const term=query(),reverse=axis!=='kana',filtered=!!term||reverse;
+ const browsingPairs=compareList&&!choosing&&!term;
+ $('axes').hidden=!!term||browsingPairs;
+ $('groups').hidden=filtered||browsingPairs;
+ $('reverse').hidden=!!term||!reverse||browsingPairs;
+ $('queryTip').hidden=!!term||browsingPairs;
+ $('clearQuery').hidden=!search.value;
+ $('custom').hidden=!compareList;
+ $('unfilter').hidden=compareList||!active;
+ $('pageTools').hidden=$('soundGrid').hidden=browsingPairs;
+ $('scriptMode').hidden=browsingPairs;
+ $('matches').hidden=true;
+ results=term?searchIndex(term):reverse?updateFilters():order.filter(id=>kana[id].group===n);
+ const lists=filtered?Array.from({length:Math.ceil(results.length/perPage)},(_,i)=>results.slice(i*perPage,(i+1)*perPage)):rowsByGroup[n];
+ if(focusId)offset=lists.findIndex(ids=>ids.includes(focusId));
+ slice=Math.max(0,Math.min(lists.length-1,offset));
+ visibleIds=lists[slice]||[];
+ const row=$('kanaRow');
+ row.hidden=filtered||lists.length<=1;
+ if(!row.hidden){
+   row.replaceChildren(...lists.map((ids,i)=>{
+     const a=labelOf(ids[0]),b=labelOf(ids.at(-1));
+     const title=n<2?a+'行　'+a+'〜'+b:a+'〜'+b;
+     return new Option(title,String(i));
+   }));
+   row.value=String(slice);
+ }
+ $('prevPage').hidden=$('nextPage').hidden=lists.length<=1;
+ $('prevPage').disabled=!slice;$('nextPage').disabled=slice===lists.length-1;
+ $('countFound').hidden=!filtered&&lists.length>1;
+ $('countFound').textContent=!results.length?'該当なし。別の語で検索してください':lists.length>1?(slice*perPage+1)+'〜'+(slice*perPage+visibleIds.length)+' / '+results.length+' 件':results.length+' 件';
+ $('soundGrid').dataset.group=filtered?'results':'row';
+ $('soundGrid').style.setProperty('--columns',String(Math.max(1,visibleIds.length)));
  for(const b of document.querySelectorAll('button[data-group]')){
    b.setAttribute('aria-pressed',String(+b.dataset.group===page));
  }
  for(const [id,b] of buttons){
-   b.hidden=reverse?!shown.has(id):kana[id].group!==page;
+   b.hidden=!visibleIds.includes(id);
    b.textContent=labelOf(id);
-   if(reverse&&!b.hidden){
-     b.dataset.ipa=phonetics[id].ipa;
-     b.title=descriptionOf(id);
+   if(filtered&&!b.hidden){
+     const p=phonetics[id];
+     b.dataset.ipa=p.ipa+' '+(p.place?p.place+'・'+p.manner:p.position+'・'+p.height);
+     b.title=descriptionOf(id);b.setAttribute('aria-label',b.title);
    }else{
-     delete b.dataset.ipa;b.removeAttribute('title');
+     delete b.dataset.ipa;b.removeAttribute('title');b.removeAttribute('aria-label');
    }
    b.dataset.first=String(firstPick===id);
    b.setAttribute('aria-pressed',String(id===(choosing?firstPick:sound)));
  }
- $('scriptMode').disabled=!reverse&&page===4;
+ $('scriptMode').disabled=!filtered&&page===4;
  $('scriptMode').textContent=$('scriptMode').disabled?'カタカナ':katakana?'ひらがな':'カタカナ';
  $('scriptMode').setAttribute('aria-pressed',String(katakana));
- $('custom').textContent=choosing?(firstPick?'選び直す':'1つ選ぶ'):'2つ選ぶ';
+ $('custom').textContent=choosing?(firstPick?'選び直す':'組み合わせに戻る'):'自分で2つ選ぶ';
  $('custom').setAttribute('aria-pressed',String(choosing));
- $('pairs').hidden=choosing||reverse;
+ $('pairs').hidden=!browsingPairs;
  for(const b of document.querySelectorAll('[data-hrow]'))b.hidden=!compareList;
  $('chooseHint').hidden=!choosing;
  $('chooseHint').textContent=firstPick?labelOf(firstPick)+' と　どれを くらべますか？':'1つ目を 選んでください';
- $('picker-title').textContent=choosing?'2つの音をくらべる':'音の索引';
+ $('picker-title').textContent=compareList?'2つの音をくらべる':'音の索引';
  for(const b of document.querySelectorAll('[data-pair]'))b.textContent=pairs[b.dataset.pair].map(labelOf).join('・');
  for(const b of document.querySelectorAll('button[data-group]'))b.textContent=script(['あ〜ん','が〜ぽ','きゃ〜','っ・ー・ゔ','外来音'][+b.dataset.group]);
  picker.scrollTop=0;
@@ -310,7 +346,9 @@ for(const id of order){
  b.dataset.sound=id;buttons.set(id,b);
  b.onclick=()=>{
    if(choosing){
-     if(!firstPick||firstPick===id){firstPick=firstPick?null:id;choosePage(page);return}
+     if(!firstPick||firstPick===id){firstPick=firstPick?null:id;
+       const typed=!!query();search.value='';choosePage(page,slice);
+       if(typed)search.focus();return}
      const key=firstPick+'-'+id;
      pairs[key]=[firstPick,id];picker.close();
      if(pair)$('leave').click();
@@ -318,7 +356,8 @@ for(const id of order){
    }
    picker.close();
    if(pair)$('leave').click();
-   active=axis==='kana'?null:{axis,primary,other,ids:filterIds()};
+   active=query()&&results.length>1?{axis:'kana',primary:query(),other:'',query:query(),ids:results}:
+     query()||axis==='kana'?null:{axis,primary,other,ids:results};
    if(id!==sound)changeSound(id);else sync();
    $('currentSound').focus();
  };
@@ -327,23 +366,44 @@ for(const id of order){
 for(const b of document.querySelectorAll('button[data-axis]'))b.onclick=()=>setAxis(b.dataset.axis);
 $('otherFacet').onchange=e=>{other=e.target.value;choosePage(page)};
 for(const b of document.querySelectorAll('button[data-group]'))b.onclick=()=>choosePage(+b.dataset.group);
-$('scriptMode').onclick=()=>{katakana=!katakana;sync();choosePage(page)};
-$('custom').onclick=()=>{choosing=!choosing||!!firstPick;firstPick=null;choosePage(page)};
+$('scriptMode').onclick=()=>{katakana=!katakana;sync();choosePage(page,slice)};
+$('kanaRow').onchange=e=>choosePage(page,+e.target.value);
+$('prevPage').onclick=()=>choosePage(page,slice-1);
+$('nextPage').onclick=()=>choosePage(page,slice+1);
+$('unfilter').onclick=()=>{active=null;syncTerms();setAxis('kana','','',sound);search.focus()};
+function runQuery(){
+ if(compareList&&query())choosing=true;
+ choosePage(page);
+}
+search.addEventListener('input',runQuery);
+search.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='Escape'&&search.value){e.preventDefault();$('clearQuery').click();return}
+ if(!visibleIds.length||$('soundGrid').hidden)return;
+ if(e.key==='ArrowDown'||(e.key==='Enter'&&query())){
+   e.preventDefault();
+   if(e.key==='Enter'&&results.length===1)buttons.get(visibleIds[0]).click();
+   else buttons.get(visibleIds[0]).focus();
+ }
+});
+$('clearQuery').onclick=()=>{search.value='';runQuery();search.focus()};
+$('custom').onclick=()=>{choosing=!choosing||!!firstPick;firstPick=null;search.value='';choosePage(page)};
 function moveSound(step){
  const ids=currentIndex();
  changeSound(ids[(ids.indexOf(sound)+step+ids.length)%ids.length]);
 }
 $('prevSound').onclick=()=>moveSound(-1);
 $('nextSound').onclick=()=>moveSound(1);
-function openPicker(compare,mode='kana',preferred='',secondary=''){
+function openPicker(compare,mode='kana',preferred='',secondary='',text=''){
  pause();silence();choosing=false;firstPick=null;compareList=compare;page=kana[sound].group;
- setAxis(mode,preferred,secondary);
+ setAxis(mode,preferred,secondary,sound);
+ if(text){search.value=text;choosePage(page,0,sound)}
  picker.showModal();
- const target=compare?$('pairs').firstElementChild:mode==='kana'?buttons.get(sound):$('facets').querySelector('[aria-pressed=true]');
- target.focus({preventScroll:true});
- if(mode==='kana'&&!compare)target.scrollIntoView({block:'nearest'});
+ const focusSearch=!compare&&mode==='kana'&&matchMedia('(pointer:fine)').matches;
+ const target=focusSearch?search:compare?$('pairs').firstElementChild:mode==='kana'?$('closePicker'):$('facets').querySelector('[aria-pressed=true]');
+ target.focus({preventScroll:true});if(focusSearch)search.select();
 }
-$('currentSound').onclick=()=>active?openPicker(false,active.axis,active.primary,active.other):openPicker(false);
+$('currentSound').onclick=()=>active?openPicker(false,active.axis,active.primary,active.other,active.query):openPicker(false);
 $('openIndex').onclick=()=>openPicker(false);
 $('compare').onclick=()=>openPicker(true);
 $('byPlace').onclick=()=>openPicker(false,'place');

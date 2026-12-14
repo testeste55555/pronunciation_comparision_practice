@@ -39,15 +39,31 @@ function inspect(){
       const options=[...document.querySelectorAll('[data-sound]')];
       check(options.length===139,'coverage');
       const group=i=>document.querySelector('button[data-group="'+i+'"]').click();
-      const sound=id=>document.querySelector('[data-sound="'+id+'"]');
+      const sound=id=>{
+        const b=document.querySelector('[data-sound="'+id+'"]');
+        for(let n=0;b.hidden&&n<12&&!get('nextPage').hidden&&!get('nextPage').disabled;n++)get('nextPage').click();
+        return b;
+      };
+      const type=text=>{
+        get('findSound').value=text;
+        get('findSound').dispatchEvent(new Event('input'));
+      };
+      fit(get('findSound'));
       for(let i=0;i<5;i++){
         group(i);fit(document.querySelector('button[data-group="'+i+'"]'));
-        const shown=options.filter(b=>!b.hidden);
-        check(shown.length===[46,25,33,3,32][i],'group count '+i);
-        for(const b of shown){
-          b.scrollIntoView({block:'nearest'});fit(b);
-          check(b.scrollWidth<=b.clientWidth+1,'clipped '+b.dataset.sound);
+        const all=new Set();
+        for(let j=0;j<12;j++){
+          const shown=options.filter(b=>!b.hidden);
+          check(shown.length>0&&shown.length<=5,'row size '+i);
+          for(const b of shown){
+            all.add(b.dataset.sound);
+            b.scrollIntoView({block:'nearest'});fit(b);
+            check(b.scrollWidth<=b.clientWidth+1,'clipped '+b.dataset.sound);
+          }
+          if(get('nextPage').hidden||get('nextPage').disabled)break;
+          get('nextPage').click();
         }
+        check(all.size===[46,25,33,3,32][i],'group coverage '+i);
       }
       group(0);sound('ra').click();
       check(!get('soundPicker').open&&get('kana').textContent==='ら','pick');
@@ -64,7 +80,7 @@ function inspect(){
         for(const b of chunk){
           const id=b.dataset.sound;
           get('currentSound').click();group(window.meta[id].group);
-          check(!b.hidden,'cannot select '+id);b.click();
+          check(!sound(id).hidden,'cannot select '+id);b.click();
           const sample=get(window.meta[id].recorded?'hear':'example');
           const vocal=['V','L'].includes(window.meta[id].type);
           check(get('effect').hidden===vocal&&get('byPlace').disabled===vocal,'vowel '+id);
@@ -104,6 +120,22 @@ function inspect(){
         const axis=key=>document.querySelector('[data-axis="'+key+'"]').click();
         const facet=name=>document.querySelector('[data-value="'+name+'"]').click();
         const ids=()=>options.filter(b=>!b.hidden).map(b=>b.dataset.sound).join();
+        click('openIndex');type('摩擦音');
+        check(options.filter(b=>!b.hidden).length===6&&!get('nextPage').disabled,'limited results');
+        click('nextPage');check(!get('prevPage').disabled,'page');
+        type('硬口蓋 摩擦音');check(ids()==='hi,hya,hyu,hyo','typed search');
+        fit(sound('hi'));check(get('soundPicker').scrollWidth<=get('soundPicker').clientWidth+1,'search width');
+        sound('hi').click();click('nextSound');check(get('kana').textContent==='ひゃ','typed subset');
+        click('currentSound');check(get('findSound').value==='硬口蓋 摩擦音','restore query');
+        click('unfilter');check(get('subset').textContent==='','clear subset');
+        type('声門 鼻音');check(!ids()&&get('countFound').textContent.includes('該当なし'),'empty');
+        type('ﾋ');
+        get('findSound').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true}));
+        check(get('soundPicker').open,'composition');
+        get('findSound').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+        check(!get('soundPicker').open&&get('kana').textContent==='ひ','single result');
+        click('compare');type('ふ');sound('fu').click();type('ま');sound('ma').click();
+        check(!get('duo').hidden&&get('second').textContent==='ま','typed comparison');click('leave');
         click('openIndex');axis('place');facet('声門');
         check(ids()==='ha,he,ho','glottal group');
         sound('ha').click();check(get('effect').dataset.mode==='glottis','glottis diagram');
@@ -196,7 +228,7 @@ test('atlas controls and stage fit a projector and phone', {timeout:420000},asyn
   const chrome='/usr/bin/google-chrome';
   try{await access(chrome)}catch{return t.skip('Chrome unavailable')}
   const files=new Map();
-  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js','assets/kana.js','assets/gesture.js','assets/phonetics.js']){
+  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js','assets/kana.js','assets/gesture.js','assets/phonetics.js','assets/lookup.js']){
     let body=await readFile(new URL('../site/'+path,import.meta.url),'utf8');
     if(path==='assets/atlas.js')body+=`
       window.meta=kana;

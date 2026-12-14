@@ -14,7 +14,7 @@
 
 [3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/)　｜　[用語を隠して開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html?mode=simple)　｜　[従来の2D比較](https://testeste55555.github.io/pronunciation_comparision_practice/teacher.html)
 
-トップページから直接3D模型を開けます。「索引」で五十音・調音点・調音法を選択します。調音点と調音法は組み合わせて絞り込めます。「用語」で分類の表示、小図で調音法の効果を切り替えます。小図の「見方」で記号の意味を確認し、「閉鎖」「摩擦」「開放」などのボタンで動きを止めて比較できます。[使い方・分類と例外](sources/PHONETICS.md)
+トップページから直接3D模型を開けます。「索引」でかな、調音点、調音法、IPAを入力して検索できます。「硬口蓋 摩擦音」で、ひ・ひゃ・ひゅ・ひょに絞れます。五十音は1行ずつ、検索結果は6件ずつ表示します。調音点と調音法は組み合わせて絞り込めます。「用語」で分類の表示、小図で調音法の効果を切り替えます。小図の「見方」で記号の意味を確認し、「閉鎖」「摩擦」「開放」などのボタンで動きを止めて比較できます。[使い方・分類と例外](sources/PHONETICS.md)
 
 [全139項目の検品・音ごとの資料と模型](docs/KANA_REVIEW.md) ／ [単語録音101件と文字例38件](sources/WORDS.md)
 
