@@ -21,3 +21,8 @@
 ## 使用上の位置づけ
 
 これらは形状・部位関係を検討するための教師用基準資料です。現行アニメーションの正確性、日本語・北部ベトナム語・Cebu City系セブアノ語の調音、個々の学習者の口腔形状を保証するものではありません。
+
+
+## 3D画面の録音例
+
+[Tofugu](https://www.tofugu.com/)・[WaniKani](https://www.wanikani.com/) の単語録音13語を無改変で収録。音源は [CC BY-SA 4.0](../site/assets/audio/public/LICENSE.txt)。[出典・ファイル別の照合情報](../sources/VOICE.md)を参照。音声学的監修は未完了。

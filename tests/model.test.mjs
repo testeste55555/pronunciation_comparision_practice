@@ -27,7 +27,7 @@ test('tongue path is a closed SVG path', () => {
   assert.ok(path.length > 80);
 });
 
-import {phaseAt,timeAt,nextTime,end,cycle,visibleParts} from '../site/assets/motion.js';
+import {flowEnd,phaseAt,timeAt,nextTime,end,cycle,visibleParts} from '../site/assets/motion.js';
 import {anatomy} from '../site/assets/articulation.js';
 
 test('teaching timeline includes a visible consonant, seek, speed, replay and loop',()=>{
@@ -76,4 +76,18 @@ test('affricates pause for a separate friction stage, including on slow displays
   assert.equal(phaseAt(2500,true),.7);
   assert.equal(phaseAt(nextTime(2200,1200,1,false,true),true),.7);
   assert.equal(phaseAt(end,true),1);
+});
+
+test('continuous demonstration crosses each landmark once without a hold',()=>{
+ for(const affricate of [true,false]){
+   for(let i=0;i<=100;i++)assert.ok(Math.abs(phaseAt(timeAt(i/100,affricate,true),affricate,true)-i/100)<1e-8);
+   let ms=0;
+   for(const value of affricate?[.5,.7,1]:[.5,1]){
+     ms=nextTime(ms,5000,1,false,affricate,true);
+     assert.equal(phaseAt(ms,affricate,true),value);
+     if(value<1)assert.ok(phaseAt(nextTime(ms,16,1,false,affricate,true),affricate,true)>value);
+   }
+   assert.equal(ms,flowEnd);
+   assert.equal(nextTime(ms-5,10,1,true,affricate,true),5);
+ }
 });

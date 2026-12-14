@@ -1,5 +1,5 @@
 // Exercise the real atlas in the Chrome installation on the GitHub-hosted
-// Linux runner. Serve only the viewer's five files on an ephemeral loopback port.
+// Linux runner. Serve only the viewer's own files on an ephemeral loopback port.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,access} from 'node:fs/promises';
@@ -10,7 +10,7 @@ import {promisify} from 'node:util';
 function inspect(){
   const get=id=>document.getElementById(id);
   const check=(ok,text)=>{if(!ok)throw Error(text)};
-  window.addEventListener('load',()=>{
+  window.addEventListener('load',async()=>{
     try{
       const fit=el=>{
         const r=el.getBoundingClientRect();
@@ -56,6 +56,45 @@ function inspect(){
           check(get('phase').value===(affricate?'70':'50'),'seek '+b.textContent);
         }
       }
+      const click=id=>get(id).click();
+      const snap=()=>JSON.stringify(window.atlasState());
+      click('plus');get('model').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}));
+      for(const key of ['fu-ma','u-o','chi-tsu']){
+        const before=snap(),aff=key==='chi-tsu';
+        click('compare');const choice=document.querySelector('[data-pair="'+key+'"]');fit(choice);choice.click();
+        for(const id of ['first','second','leave','blind','motion','hear','reset'])fit(get(id));
+        check(get('view').value==='close'&&get(aff?'section':'intact').getAttribute('aria-pressed')==='true','preset');
+        check(get('model').getBoundingClientRect().height>innerHeight*.67,'pair stage');
+        if(aff){fit(get('seal'));fit(get('narrow'));click('narrow')}
+        for(const rotate of [false,true]){
+          if(rotate){click('plus');get('model').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}))}
+          const ref=snap();
+          for(let i=0;i<5;i++)for(const side of ['second','first']){
+            click(side);check(snap()===ref,'drift '+key);
+            check(get('phase').value===(aff?'70':'50'),'wrong stage');
+            check(get(side).getAttribute('aria-pressed')==='true','wrong side');
+            check(get('hear').querySelector('b').textContent===get(side).textContent,'word mismatch');
+          }
+        }
+        click('blind');check(get('listen').hidden&&get('second').textContent==='2'&&!window.atlasState().marks,'blind');
+        click('blind');click('reset');click('play');click('second');
+        check(get('play').dataset.running==='false'&&get('phase').value==='50','playing switch');
+        click('leave');check(before===snap()&&get('kana').textContent==='ら','restore');
+      }
+      get('motion').value='flow';get('motion').dispatchEvent(new Event('change'));
+      click('play');click('hear');
+      check(get('play').dataset.running==='false'&&get('hear').getAttribute('aria-pressed')==='true','word stops motion');
+      click('play');check(get('hear').getAttribute('aria-pressed')==='false','stop word');
+      click('play');
+      if(innerWidth>=1200){
+        const ctx=new OfflineAudioContext(1,44100,44100);
+        for(const b of options){
+          const src='assets/audio/public/'+b.dataset.sound+'.mp3';
+          const response=await fetch(src);
+          const clip=await ctx.decodeAudioData(await response.arrayBuffer());
+          check(clip.duration>.15&&clip.duration<4&&clip.getChannelData(0).some(x=>Math.abs(x)>.02),'invalid '+src);
+        }
+      }
       document.body.setAttribute('data-result','passed');
     }catch(e){document.body.setAttribute('data-result',e.message)}
   });
@@ -67,8 +106,19 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
   const files=new Map();
   for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js']){
     let body=await readFile(new URL('../site/'+path,import.meta.url),'utf8');
+    if(path==='assets/atlas.js')body+=`
+      window.atlasState=()=>{
+       const {width,height}=canvas.getBoundingClientRect();
+       const cam=projection(width,height,yaw,pitch,zoom,focus);
+       return {yaw,pitch,zoom,view,phase,focus,cut,enabled:[...enabled],marks:marks(),
+         refs:[[.96,1.25,4],[11,11.8,0],[30,19.6,0]].map(v=>cam.point(...v))};
+      };`;
     if(path==='atlas.html')body=body.replace('</body>','<script>('+inspect.toString()+')()</script></body>');
     files.set('/'+path,[path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript',body]);
+  }
+  for(const id of ['a','i','u','e','o','ta','chi','tsu','hi','ma','shi','fu','ra']){
+    const voice='assets/audio/public/'+id+'.mp3';
+    files.set('/'+voice,['audio/mpeg',await readFile(new URL('../site/'+voice,import.meta.url))]);
   }
   const server=createServer((req,res)=>{
     const file=files.get(req.url.split('?')[0]);
@@ -77,9 +127,10 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
-    for(const size of ['1280,720','390,844']){
-      const {stdout}=await promisify(execFile)(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'--virtual-time-budget=1800','--dump-dom','http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:56000});
-      assert.equal(stdout.match(/data-result="([^"]+)"/)?.[1],'passed',size);
+    for(const size of ['1280,720','1024,768','390,844']){
+      const {stdout}=await promisify(execFile)(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'--virtual-time-budget=10000','--dump-dom','http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:56000});
+      const result=stdout.match(/data-result="([^"]+)"/)?.[1];
+      assert.equal(result,'passed',size+' '+result);
     }
   }finally{server.close()}
 });

@@ -5,8 +5,9 @@ const read=path=>readFile(new URL('../site/'+path,import.meta.url));
 import {anatomy,glb,projection,raster,lipGuide} from '../site/assets/articulation.js';
 function check(anatomy,glb) {
 let count=0;
-for (const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const phase of [0,.25,.5,.75,1]){
- const meshes=anatomy(sound,phase,cut);
+for (const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const preview of ['chi','tsu'].includes(sound)?[false,true]:[false])
+for(const phase of ['chi','tsu'].includes(sound)?[0,.25,.5,.7,.75,1]:[0,.25,.5,.75,1]){
+ const meshes=anatomy(sound,phase,cut,preview);
  for(const {name,p,norm,idx,cap} of meshes) {
   const edges=new Map(),fail=msg=>{throw Error([cut,sound,phase,name,msg].join(' '))};
   if(!p.every(Number.isFinite)||!norm.every(Number.isFinite))fail('non-finite');
@@ -30,8 +31,8 @@ for (const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi
 }
 return count;
 }
-test('130 configurations have closed oriented meshes and valid GLB bounds',()=>{
-  assert.equal(check(anatomy,glb),130);
+test('158 configurations have closed oriented meshes and valid GLB bounds',()=>{
+  assert.equal(check(anatomy,glb),158);
 });
 test('26 published models match generated geometry and render',async()=>{
   for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const cut of [true,false]){
@@ -78,10 +79,10 @@ test('ふ has an open central slit in both meshes and the guide follows its proj
       let area=0;
       for(let i=0;i<ids.length;i++){
         if(buf[i*4]===before[i*4])continue;
-        if(!cut)assert.notEqual(meshes[ids[i]-1]?.part,'lip');
+        assert.notEqual(meshes[ids[i]-1]?.part,'lip');
         area++;
       }
-      assert.ok(area>30,'visible gap in '+[preview,cut,yaw,onlyLips]);
+      if(!cut)assert.ok(area>30,'visible gap in '+[preview,cut,yaw,onlyLips]);
     }
   }
 });
@@ -125,4 +126,52 @@ test('vowels differ, ま closes both lips and lowers the velum, and ち・つ re
     assert.ok(clearance(pose('hi'))>.5&&clearance(pose('hi'))<clearance(i));
     for(const [id,vowel] of Object.entries({ma:a,ta:a,chi:i,tsu:u,hi:i}))assert.deepEqual(tongue(pose(id,1)),tongue(vowel));
   }
+});
+
+
+// Shoot a vertical ray from each candidate tongue vertex. This checks sampled
+// penetration, not complete triangle/triangle intersection or tissue mechanics.
+function insideTeeth(group){
+ const p=group.find(m=>m.part==='tongue').p,hits=[];
+ for(const {p:q,idx,name} of group.filter(m=>m.part==='teeth')){
+   const bounds=[0,1,2].map(axis=>{const v=q.filter((_,i)=>i%3===axis);return [Math.min(...v),Math.max(...v)]});
+   for(let j=0;j<p.length;j+=3){
+     if(bounds.some(([lo,hi],d)=>p[j+d]<=lo||p[j+d]>=hi))continue;
+     let n=0;
+     for(let k=0;k<idx.length;k+=3){
+       const a=idx[k]*3,b=idx[k+1]*3,c=idx[k+2]*3;
+       const dx=q[b]-q[a],dz=q[b+2]-q[a+2],ex=q[c]-q[a],ez=q[c+2]-q[a+2],det=dx*ez-ex*dz;
+       if(Math.abs(det)<1e-9)continue;
+       const x=p[j]-q[a],z=p[j+2]-q[a+2],u=(x*ez-z*ex)/det,v=(dx*z-dz*x)/det;
+       if(u>=0&&v>=0&&u+v<=1&&q[a+1]+u*(q[b+1]-q[a+1])+v*(q[c+1]-q[a+1])>p[j+1])n++;
+     }
+     if(n%2)hits.push([name,...p.subarray(j,j+3)]);
+   }
+ }
+ return hits;
+}
+test('tongue samples clear dental solids and the upper arch stays fixed',()=>{
+ for(const preview of [false,true])for(const cut of [false,true]){
+   const fixed=g=>g.filter(m=>m.part==='roof'||m.name.startsWith('上歯')).map(m=>m.p);
+   const ref=fixed(anatomy('chi',.5,cut,preview));
+   for(const id of ['chi','tsu'])for(let i=0;i<=20;i++){
+     const group=anatomy(id,i/20,cut,preview);
+     assert.deepEqual(fixed(group),ref);
+     assert.deepEqual(insideTeeth(group),[],[id,cut,preview,i].join(' '));
+   }
+ }
+});
+test('front rendering without guide preserves the central slit, seal and vowel opening',()=>{
+ for(const preview of [false,true])for(const [w,h] of [[360,280],[820,448],[1280,600]]){
+   function gap(id){
+     const mesh=anatomy(id,.5,false,preview).filter(m=>m.part==='lip');
+     const cam=projection(w,h,-Math.PI/2,0,1,[-9,-1,0,58]);
+     const ids=raster(mesh,cam,w,h,new Uint8ClampedArray(4*w*h),preview);
+     const column=ids.filter((_,i)=>i%w===w/2);
+     const top=column.lastIndexOf(1),bottom=column.indexOf(2);
+     assert.ok(top>0&&bottom>top);
+     return bottom-top-1;
+   }
+   assert.equal(gap('ma'),0);assert.ok(gap('fu')>8);assert.ok(gap('o')>gap('u'));
+ }
 });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="日本語の母音5音を含む13音の調音部位を、回転できる立体と正中断面で確認する教師用試作モデル。">
 <title>口の中をみる ｜ 調音の3Dモデル</title>
-<link rel="stylesheet" href="assets/atlas.css?v=8">
+<link rel="stylesheet" href="assets/atlas.css?v=9">
 </head>
 <body>
 <main>
@@ -14,12 +14,18 @@
       <a href="./" aria-label="教師画面に戻る" title="教師画面に戻る"><svg aria-hidden="true" viewBox="0 0 24 24" class="back"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
       <span class="badge">監修前・授業使用不可</span>
     </div>
-    <div class="sounds" role="group" aria-label="対象音">
+    <div id="solo" class="sounds" role="group" aria-label="対象音">
       <button id="prevSound" aria-label="前の音"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
       <button id="currentSound" aria-haspopup="dialog" aria-controls="soundPicker" title="音を選ぶ"><span id="kana" aria-live="polite"></span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
       <button id="nextSound" aria-label="次の音"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
+    <div id="duo" class="sounds" role="group" aria-label="くらべる" hidden>
+      <button id="first"></button><button id="second"></button>
+      <button id="leave" aria-label="比較を終了" title="比較を終了">×</button>
+    </div>
     <div class="actions">
+      <button id="compare" aria-haspopup="dialog" aria-controls="soundPicker">くらべる</button>
+      <button id="blind" aria-pressed="false" title="かな・目印・音声を隠す" hidden>形だけ</button>
       <button id="settings" aria-label="解説・設定" aria-haspopup="dialog" title="解説・設定"><svg aria-hidden="true" viewBox="0 0 24 24" class="tune"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>解説・設定</span></button>
       <button id="fullscreen" title="全画面" aria-label="全画面"><svg aria-hidden="true" viewBox="0 0 24 24" class="expand"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="shrink"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
     </div>
@@ -29,6 +35,13 @@
     <div class="section-mode" role="group" aria-label="模型の切断">
       <button id="intact" aria-pressed="true">切断なし</button>
       <button id="section" aria-pressed="false">断面</button>
+    </div>
+    <div id="stops" role="group" aria-label="ち・つの形" hidden>
+      <button id="seal">閉鎖</button><button id="narrow">摩擦</button>
+    </div>
+    <div id="listen">
+      <button id="hear" title="単語の録音を聞く"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 9q3 3 0 6m3-9q6 6 0 12"/></svg><span></span></button>
+      <output id="audioError"></output>
     </div>
     <div class="tools">
       <button id="plus" aria-label="拡大" title="拡大"><svg aria-hidden="true" viewBox="0 0 24 24" class="plus"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset" aria-label="視点を戻す" title="視点を戻す"><svg aria-hidden="true" viewBox="0 0 24 24" class="reset"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button id="minus" aria-label="縮小" title="縮小"><svg aria-hidden="true" viewBox="0 0 24 24" class="minus"><path d="M5 12h14"/></svg></button>
@@ -40,6 +53,7 @@
       <option value="whole">全体</option><option value="front">正面</option>
       <option value="close">調音部を拡大</option><option value="lower">舌と下の歯</option><option value="top">舌を上から</option>
     </select><svg aria-hidden="true" viewBox="0 0 24 24" class="down"><path d="m6 9 6 6 6-6"/></svg></label>
+    <select id="motion" aria-label="動きの見せ方" title="動きの見せ方"><option value="observe">止めて見る</option><option value="flow">続けて見る</option></select>
     <button id="play" aria-controls="model phase"><svg aria-hidden="true" viewBox="0 0 24 24" class="play"><path fill="currentColor" d="M6 4v16l14-8Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="pause"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg><span>再生</span></button>
     <button id="restart" aria-label="最初から再生" title="最初から再生"><svg aria-hidden="true" viewBox="0 0 24 24" class="restart"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
     <input id="phase" aria-label="直前から母音までの形の変化" type="range" min="0" max="100" value="50">
@@ -52,15 +66,25 @@
 <dialog id="soundPicker" aria-labelledby="picker-title">
   <div class="row"><h1 id="picker-title">音を選ぶ</h1><button id="closePicker" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
   <div id="soundGrid"></div>
+  <h2>くらべる</h2>
+  <div id="pairs">
+    <button data-pair="fu-ma">ふ・ま</button><button data-pair="u-o">う・お</button><button data-pair="chi-tsu">ち・つ</button>
+  </div>
 </dialog>
 <dialog id="panel" aria-labelledby="panel-title">
   <div class="row"><h1 id="panel-title">解説・設定</h1><button id="dismiss" aria-label="閉じる" title="閉じる"><svg aria-hidden="true" viewBox="0 0 24 24" class="x"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
   <div class="info">
-    <div id="ipa"></div><h2 id="point"></h2><p id="desc"></p>
+    <div id="ipa"></div><h2 id="point"></h2><p id="desc"></p><p id="cue"></p>
   </div>
   <h2>口の動き</h2>
   <div id="phases"><button data-step="0">直前</button><button data-step="50">子音</button><button data-step="70" hidden>摩擦</button><button data-step="100">母音</button></div>
-  <p class="fine">観察用のスロー再生です。音声はありません。模型をドラッグすると回転し、押すと部位名が出ます。</p>
+  <p class="fine">どちらも観察用のスロー再生です。「続けて見る」は途中で止まりません。模型をドラッグすると回転し、押すと部位名が出ます。</p>
+  <div class="row"><button id="guides" aria-pressed="true">目印あり</button>
+    <label>単語の録音 <select id="times"><option value="1">1回</option><option value="2">2回（5秒あける）</option></select></label>
+  </div>
+  <p class="fine">録音は元の速さで、模型を止めて聞きます。話者が異なる場合があります。未監修の例です。</p>
+  <details><summary>録音の出典・条件</summary>
+  <p><a href="https://www.tofugu.com/" rel="noreferrer">Tofugu</a>・<a href="https://www.wanikani.com/" rel="noreferrer">WaniKani</a> の<a href="https://github.com/tofugu/japanese-vocabulary-pronunciation-audio/tree/9725e0e7d628ab616e8b14e126d3daa33eba8d36" rel="noreferrer">単語録音</a>を無改変で使用。<a href="assets/audio/public/LICENSE.txt">CC BY-SA 4.0</a>。東京・関西の話者を含む資料です。「した」「ひと」などでは母音が弱く聞こえる場合があります。「さら」は後ろの「ら」に注目します。</p></details>
   <div class="row"><h2>表示する部位</h2><button id="all">すべて表示</button></div>
   <div id="parts"></div>
   <button id="save">表示中の模型を保存（GLB）</button>
@@ -79,5 +103,5 @@
 </ul>
 </details>
 </dialog>
-<script type="module" src="assets/atlas.js?v=8"></script>
+<script type="module" src="assets/atlas.js?v=9"></script>
 </body></html>

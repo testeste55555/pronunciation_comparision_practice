@@ -163,15 +163,20 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
     }
     return mix(height(a),height(b),u);
   }
-  const rows=[[q[0],q[1]-.7,q[1],1.7],[(q[0]+11)/2,q[1]-3.1,mix(q[1],q[2],.7)+.23,6.6],[11,q[2]-8,q[2],9],[15,-12,q[3],12],[21,-16,q[4],14.8],[32,-22,q[5],17.5],[44,-26,q[6],18],[53,-30,q[7],19],[62,-38,q[7]-7,17],[70,-47,-14,14],[74,-48,-25,10],[73,-48.5,-40,6]];
+  // Keep the underside independent of the raised blade. A height tied
+  // to q[2] made a deep notch under つ. Ease into the shared vowel.
+  const blade=sound==='chi'||sound==='tsu'?sin(pi*min(1,t/.5)/2)**2*(t<.7?1:cos((t-.7)*pi/.6)**2):0;
+  const rows=[[q[0]+.35*blade,q[1]-.7-blade,q[1]+.6*blade,1.7],[(q[0]+11)/2,q[1]-3.1,mix(q[1],q[2],.7)+.23,6.6],[11,mix(q[2]-8,q[1]-6.4,blade),q[2],9],[15,-12,q[3],12],[21,-16,q[4],13.8],[32,-22,q[5],16.1],[44,-26,q[6],17.4],[53,-30,q[7],19],[62,-38,q[7]-7,17],[70,-47,-14,14],[74,-48,-25,10],[73,-48.5,-40,6]];
   add('tongue','舌',64,M,(t,a)=>{
     const [x,b,h,w]=curve(rows,t),s=sin(a),c=cos(a);
     const channel=sound==='shi'?2.1*u*bump(x,19,11):groove*bump(x,sound==='tsu'?12:19,11);
     let y=mix(b,h,(1+pow(c,.78))/2);
     if(c>0)y+=(channel*(1-exp(-s*s*13))+.45*(1-exp(-s*s*45)))*c;
+    // Round the tip back slightly at its lower edge to clear the incisors.
+    const tip=blade*max(0,1-(x-q[0])/6);
     const limit=ceiling(x,w*s);
     if(y>limit-.45 && abs(s)<.96)y=min(y,limit);
-    return [x,y,-w*s];
+    return [x+tip*(.6-.58*c+.85*c*c),y,-w*s];
   },cut);
   for(const up of [true,false]){
     let sign=up?1:-1,lab=up?'上':'下';
@@ -237,8 +242,11 @@ function projection(w,h,yaw,pitch,zoom,focus){
 function raster(meshes,cam,w,h,buf,fast=false){
   const depth=new Float32Array(w*h).fill(-1e5),ids=new Uint8Array(w*h);
   buf.fill(0);
+  const sectioned=meshes.some(m=>m.cap.length);
+  const faces=sectioned?new Uint8Array(w*h):null;
   let id=0;
-  for(const {p,norm,part,idx,cap} of meshes){
+  for(const {p,norm,part,idx,cap,name} of meshes){
+    const far=sectioned&&part==='teeth'&&!name.endsWith('/ 1');
     id++;
     const v=new Float32Array(p.length/3*5);
     for(let i=0,j=0;i<p.length;i+=3,j+=5){
@@ -262,11 +270,17 @@ function raster(meshes,cam,w,h,buf,fast=false){
             const j=iy*w+ix,z=s*v[a+2]+u*v[b+2]+r*v[c+2];
             if(z<=depth[j])continue;
             depth[j]=z;ids[j]=id;
+            if(faces)faces[j]=section?1:0;
             const level=(iy-h*.5)/cam.scale;
             const l=section?(1.012-.0038*level+.023*sin(ix*.05+iy*.028)+.009*cos(ix*.51-iy*.7)):s*v[a+3]+u*v[b+3]+r*v[c+3];
             const g=section?0:s*v[a+4]+u*v[b+4]+r*v[c+4];
             const q=j*4;
             buf[q]=R*l+g;buf[q+1]=G*l+g;buf[q+2]=B*l+g;buf[q+3]=255;
+            if(far)for(let c=0;c<3;c++)buf[q+c]=.38*buf[q+c]+45;
+            if(sectioned&&!section&&(part==='tongue'||part==='roof')&&z<0){
+              const shade=max(.45,1+z/(cam.scale*9));
+              for(let c=0;c<3;c++)buf[q+c]*=shade;
+            }
           }
         }
       }
@@ -288,6 +302,17 @@ function raster(meshes,cam,w,h,buf,fast=false){
       const edge=ids[j+1]!==ids[j]||ids[j+w]!==ids[j];
       const k=max(.6,1-shade*.036)*(edge?.90:1);
       buf[4*j]*=k;buf[4*j+1]*=k*k**.16;buf[4*j+2]*=k;
+    }
+  }
+  // Trace the actual exposed cut and the visible lip edges, even in motion.
+  const lips=new Set(meshes.flatMap((m,i)=>m.part==='lip'?[i+1]:[]));
+  for(let j=w+1;j<w*h-w-1;j++){
+    const id=ids[j];
+    if(!id)continue;
+    if(faces?.[j]&&(!faces[j-w]||!faces[j+w]||ids[j-w]!==id||ids[j+w]!==id||ids[j+1]!==id||ids[j-1]!==id)){
+      for(let c=0;c<3;c++)buf[4*j+c]*=.52;
+    }else if(lips.has(id)&&(ids[j-w]!==id||ids[j+w]!==id)){
+      buf[4*j]+=60;buf[4*j+1]+=50;buf[4*j+2]+=35;
     }
   }
   return ids;
@@ -386,6 +411,7 @@ function lipGuide(meshes,cam,ids,w,h,buf,phase,cut,yaw,pitch){
    if(!(b>a&&b-a<cam.scale*7))continue;
    const strengthX=strength*Math.min(1,(1-Math.abs((x-cx)/r))*(cut?1.8:4));
    for(let y=Math.max(0,Math.floor(a)+1);y<Math.min(h,b);y++){
+     if(ids[y*w+x]===top||ids[y*w+x]===bottom)continue;
      const j=4*(y*w+x);
      const t=.86*strengthX;
      buf[j]=buf[j]*(1-t)+66*t;
