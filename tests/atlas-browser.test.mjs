@@ -53,9 +53,13 @@ function inspect(){
       get('intact').click();check(get('intact').getAttribute('aria-pressed')==='true','intact again');
       get('nextSound').click();check(get('kana').textContent==='り','next');
       get('prevSound').click();check(get('kana').textContent==='ら','wrap previous');
+      // Keep each Chrome session below its history navigation burst limit.
+      // Each batch covers both views. Every switch still checks the real URL.
+      const batch=Number(new URLSearchParams(location.search).get('batch'));
+      const chunk=options.slice(batch*36,(batch+1)*36);
       for(const mode of ['section','intact']){
         get(mode).click();
-        for(const b of options){
+        for(const b of chunk){
           const id=b.dataset.sound;
           get('currentSound').click();group(window.meta[id].group);
           check(!b.hidden,'cannot select '+id);b.click();
@@ -63,7 +67,7 @@ function inspect(){
           check(!sample.hidden&&sample.querySelector('b').textContent===b.textContent,'example '+id);
           check(get('hear').hidden!==window.meta[id].recorded,'recording '+id);
           check(get('kana').scrollWidth<=get('kana').clientWidth+1,'clipped header '+id);
-          check(get('kana').textContent===b.textContent&&location.hash==='#'+b.dataset.sound,'switch '+b.textContent);
+          check(get('kana').textContent===b.textContent&&location.hash==='#'+b.dataset.sound,'switch '+b.textContent+' '+location.hash);
           check(get(mode).getAttribute('aria-pressed')==='true'&&get('view').value==='front','mode '+b.textContent);
           get('settings').click();
           const steps=[...document.querySelectorAll('[data-step]:not([hidden])')];
@@ -75,6 +79,7 @@ function inspect(){
         }
       }
       const click=id=>get(id).click();
+      if(batch<2){await report('passed');return}
       click('nextSound');check(get('kana').textContent==='あ','last wraps');
       click('currentSound');click('scriptMode');group(2);sound('kya').click();
       check(get('kana').textContent==='キャ','katakana');
@@ -167,12 +172,12 @@ test('atlas controls and stage fit a projector and phone', {timeout:420000},asyn
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
-    for(const size of ['1280,720','1024,768','390,844']){
+    for(const size of ['1280,720','1024,768','390,844'])for(let batch=0;batch<3;batch++){
       const completed=new Promise(resolve=>{finish=resolve});
-      const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:130000},err=>finish(err?.message||'early exit'));
+      const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html?batch='+batch+'#fu'],{timeout:130000},err=>finish(err?.message||'early exit'));
       try{
         const result=await completed;
-        assert.equal(result,'passed',size+' '+result);
+        assert.equal(result,'passed',size+' batch '+batch+' '+result);
       }finally{
         const exited=new Promise(resolve=>child.once('close',resolve));
         if(child.exitCode===null&&child.signalCode===null){child.kill();await exited}
