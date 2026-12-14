@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="日本語の母音5音を含む13音の調音部位を、回転できる立体と正中断面で確認する教師用試作モデル。">
+<meta name="description" content="日本語のかな107項目の調音部位を、回転できる立体と正中断面で確認する教師用試作モデル。">
 <title>口の中をみる ｜ 調音の3Dモデル</title>
-<link rel="stylesheet" href="assets/atlas.css?v=10">
+<link rel="stylesheet" href="assets/atlas.css?v=11">
 </head>
 <body>
 <main>
@@ -41,7 +41,7 @@
     </div>
     <div id="listen">
       <button id="hear" title="単語の録音を聞く"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 9q3 3 0 6m3-9q6 6 0 12"/></svg><span></span></button>
-      <output id="audioError"></output>
+      <span id="example" hidden></span><output id="audioError"></output>
     </div>
     <div class="tools">
       <button id="plus" aria-label="拡大" title="拡大"><svg aria-hidden="true" viewBox="0 0 24 24" class="plus"><path d="M5 12h14M12 5v14"/></svg></button><button id="reset" aria-label="視点を戻す" title="視点を戻す"><svg aria-hidden="true" viewBox="0 0 24 24" class="reset"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>戻す</span></button><button id="minus" aria-label="縮小" title="縮小"><svg aria-hidden="true" viewBox="0 0 24 24" class="minus"><path d="M5 12h14"/></svg></button>
@@ -65,11 +65,18 @@
 </main>
 <dialog id="soundPicker" aria-labelledby="picker-title">
   <div class="row"><h1 id="picker-title">音を選ぶ</h1><button id="closePicker" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-  <div id="soundGrid"></div>
-  <h2>くらべる</h2>
+  <div class="row pickerTools">
+    <button id="scriptMode" aria-pressed="false">カタカナ</button>
+    <button id="custom" aria-pressed="false">2つ選ぶ</button>
+  </div>
+  <div id="chooseHint" role="status" hidden></div>
   <div id="pairs">
     <button data-pair="fu-ma">ふ・ま</button><button data-pair="u-o">う・お</button><button data-pair="chi-tsu">ち・つ</button>
   </div>
+  <div id="groups" role="group" aria-label="かなの種類">
+    <button data-group="0">あ〜ん</button><button data-group="1">が〜ぽ</button><button data-group="2">きゃ〜</button><button data-group="3">っ・ー・ゔ</button>
+  </div>
+  <div id="soundGrid"></div>
 </dialog>
 <dialog id="panel" aria-labelledby="panel-title">
   <div class="row"><h1 id="panel-title">解説・設定</h1><button id="dismiss" aria-label="閉じる" title="閉じる"><svg aria-hidden="true" viewBox="0 0 24 24" class="x"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
@@ -82,7 +89,7 @@
   <div class="row"><button id="guides" aria-pressed="true">目印あり</button>
     <label>単語の録音 <select id="times"><option value="1">1回</option><option value="2">2回（5秒あける）</option></select></label>
   </div>
-  <p class="fine">録音は元の速さで、模型を止めて聞きます。話者が異なる場合があります。未監修の例です。</p>
+  <p class="fine">スピーカーがない語は文字例です。録音は元の速さで、模型を止めて聞きます。話者が異なる場合があります。未監修の例です。</p>
   <details><summary>録音の出典・条件</summary>
   <p><a href="https://www.tofugu.com/" rel="noreferrer">Tofugu</a>・<a href="https://www.wanikani.com/" rel="noreferrer">WaniKani</a> の<a href="https://github.com/tofugu/japanese-vocabulary-pronunciation-audio/tree/9725e0e7d628ab616e8b14e126d3daa33eba8d36" rel="noreferrer">単語録音</a>を無改変で使用。<a href="assets/audio/public/LICENSE.txt">CC BY-SA 4.0</a>。東京・関西の話者を含む資料です。「した」「ひと」などでは母音が弱く聞こえる場合があります。「さら」は後ろの「ら」に注目します。</p></details>
   <div class="row"><h2>表示する部位</h2><button id="all">すべて表示</button></div>
@@ -93,6 +100,7 @@
 <summary>参照した画像・研究とモデルの限界</summary>
 <p>実際のMRI画像を見ながら、舌・口蓋・唇などの位置関係を独自に組み立てた模式図です。特定話者の計測データを復元したものではありません。各部分の大きさ、色、左右対称性、歯の形、すきま、動きの途中の形は説明用です。スライダーの長さは実際の発音時間を示しません。</p>
 <ul>
+<li><a href="https://github.com/testeste55555/pronunciation_comparision_practice/blob/main/sources/KANA.md" target="_blank" rel="noopener noreferrer">かな107項目の根拠と限界</a>　声帯・鼻腔・気流の詳細は模型に含みません。</li>
 <li><a href="https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2023/full_papers/443.pdf#page=3" target="_blank" rel="noopener noreferrer">前川喜久雄（2023）図3</a>　日本語のラ行音の舌先と接触位置。ここでは短く触れる一例を示します。</li>
 <li><a href="https://usc-mrel.github.io/Journal/2019/Lim_2019_MRM_p1511.pdf#page=8" target="_blank" rel="noopener noreferrer">Lim ほか（2019）図4</a>　正中・水平・前額断で見る舌の立体形状。英語の /s/ と /l/ を扱う研究です。</li>
 <li><a href="https://doi.org/10.1121/10.0003936" target="_blank" rel="noopener noreferrer">Yoshinaga ほか（2021）</a>　日本語の「し」と「ひ」の摩擦音の違い。</li>
@@ -103,5 +111,5 @@
 </ul>
 </details>
 </dialog>
-<script type="module" src="assets/atlas.js?v=10"></script>
+<script type="module" src="assets/atlas.js?v=11"></script>
 </body></html>

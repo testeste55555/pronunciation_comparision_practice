@@ -25,4 +25,4 @@
 
 ## 3D画面の録音例
 
-[Tofugu](https://www.tofugu.com/)・[WaniKani](https://www.wanikani.com/) の単語録音13語を無改変で収録。音源は [CC BY-SA 4.0](../site/assets/audio/public/LICENSE.txt)。[出典・ファイル別の照合情報](../sources/VOICE.md)を参照。音声学的監修は未完了。
+[Tofugu](https://www.tofugu.com/)・[WaniKani](https://www.wanikani.com/) の単語録音100語を無改変で収録。音源は [CC BY-SA 4.0](../site/assets/audio/public/LICENSE.txt)。[出典・ファイル別の照合情報](../sources/WORDS.md)を参照。音声学的監修は未完了。

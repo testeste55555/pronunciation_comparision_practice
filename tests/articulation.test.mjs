@@ -1,3 +1,4 @@
+import {kana,order,asKatakana} from '../site/assets/kana.js';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -5,9 +6,10 @@ const read=path=>readFile(new URL('../site/'+path,import.meta.url));
 import {anatomy,glb,projection,raster,lipGuide} from '../site/assets/articulation.js';
 function check(anatomy,glb) {
 let count=0;
-for (const cut of [true,false])for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const preview of ['chi','tsu'].includes(sound)?[false,true]:[false])
-for(const phase of ['chi','tsu'].includes(sound)?[0,.25,.5,.7,.75,1]:[0,.25,.5,.75,1]){
+for (const cut of [true,false])for(const sound of order)for(const preview of [false,true])
+for(const phase of kana[sound].affricate?[0,.25,.5,.7,.75,1]:[0,.25,.5,.75,1]){
  const meshes=anatomy(sound,phase,cut,preview);
+ if(!['chi','tsu'].includes(sound))assert.deepEqual(insideTeeth(meshes),[],[sound,cut,phase,preview].join(' '));
  for(const {name,p,norm,idx,cap} of meshes) {
   const edges=new Map(),fail=msg=>{throw Error([cut,sound,phase,name,msg].join(' '))};
   if(!p.every(Number.isFinite)||!norm.every(Number.isFinite))fail('non-finite');
@@ -31,11 +33,11 @@ for(const phase of ['chi','tsu'].includes(sound)?[0,.25,.5,.7,.75,1]:[0,.25,.5,.
 }
 return count;
 }
-test('158 configurations have closed oriented meshes and valid GLB bounds',()=>{
-  assert.equal(check(anatomy,glb),158);
+test('2200 configurations have closed oriented meshes and valid GLB bounds',()=>{
+  assert.equal(check(anatomy,glb),2200);
 });
-test('26 published models match generated geometry and render',async()=>{
-  for(const sound of ["a","i","u","e","o","ta","chi","tsu","hi","ma","shi","fu","ra"])for(const cut of [true,false]){
+test('214 published models match generated geometry and render',async()=>{
+  for(const sound of order)for(const cut of [true,false]){
     const bytes=await read('models/'+sound+(cut?'-section':'')+'.glb');
     const meshes=anatomy(sound,.5,cut),out=glb(meshes);
     assert.equal(bytes.length,out.length);
@@ -195,5 +197,53 @@ test('the comparison view separates midline closure and release without a marker
    };
    assert.ok(separation(.5)<=3,id+' closure');
    assert.ok(separation(.7)>6,id+' release');
+ }
+});
+
+test('kana coverage, unique scripts and verifiable example words',async()=>{
+  assert.equal(order.length,107);
+  assert.deepEqual([0,1,2,3].map(i=>order.filter(id=>kana[id].group===i).length),[46,25,33,3]);
+  assert.equal(new Set(order.map(id=>asKatakana(kana[id].label))).size,107);
+  assert.equal(order.map(id=>kana[id].label).join(''),'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽきゃきゅきょしゃしゅしょちゃちゅちょにゃにゅにょひゃひゅひょみゃみゅみょりゃりゅりょぎゃぎゅぎょじゃじゅじょびゃびゅびょぴゃぴゅぴょっーゔ');
+  for(const id of order){
+    const {label,word,recorded}=kana[id];
+    assert.ok(word.includes(label),id);
+    if(recorded)assert.ok((await read('assets/audio/public/'+id+'.mp3')).length>1000,id);
+  }
+});
+const minimum=g=>{
+ let edge=(part,select)=>{const {p,cap}=g.find(m=>m.part===part),points=[];for(let k=0;k<cap.length;k+=6){const j=3*cap[k],other=3*cap[k+1];points.push([p[j],select(p[j+1],p[other+1])])}return points};
+ const roof=edge('roof',Math.min).concat(edge('soft',Math.min));
+ let d=edge('tongue',Math.max).filter(([x])=>x<68).map(([x,y])=>{const k=roof.findIndex(p=>p[0]>=x);const [x0,y0]=roof[k-1],[x1,y1]=roof[k];return [x,y0+(x-x0)*(y1-y0)/(x1-x0)-y]});return d.sort((a,b)=>a[1]-b[1])[0]};
+test('oral targets, nasal route, release and context-dependent holds',()=>{
+ for(const preview of [false,true]){
+  const pose=(id,t=.5)=>anatomy(id,t,true,preview);
+  const fixed=g=>g.filter(m=>m.part==='roof'||m.name.startsWith('上歯')).map(m=>m.p);
+  const ref=fixed(pose('a'));
+  const uvula=g=>Math.min(...g.find(m=>m.name==='口蓋垂').p.filter((_,j)=>j%3===1));
+  const lipGap=g=>{
+    const [a,b]=g.filter(m=>m.part==='lip').map(m=>m.p.filter((_,j,p)=>j%3===1&&Math.abs(p[j+1])<.2));
+    return Math.min(...a)-Math.max(...b);
+  };
+  const tongue=g=>g.find(m=>m.part==='tongue').p;
+  for(const id of order){
+    const {type,v,affricate,nasal,back}=kana[id];
+    const g=pose(id),[x,gap]=minimum(g);
+    assert.deepEqual(fixed(g),ref,id);
+    assert.equal(uvula(g)<uvula(pose('a'))-5,nasal,id+' velum');
+    assert.equal(Math.abs(lipGap(g))<.01,['b','p','B','m'].includes(type),id+' seal');
+    if(affricate||back||['t','d','Q','n','ny','r'].includes(type)){
+      assert.ok(Math.abs(gap)<.16,id+' pressure-free closure '+gap);
+      if(back)assert.ok(x>38,id+' dorsal closure');
+    }else assert.ok(gap>.4,id+' open');
+    if(affricate)assert.ok(minimum(pose(id,.7))[1]>.5,id+' release');
+    if(!['V','r','sh','f'].includes(type))assert.deepEqual(tongue(pose(id,1)),tongue(pose(v)),id+' vowel');
+  }
+  for(const [x,y] of [['o','wo'],['ji','di'],['zu','du'],['ba','pa'],['ka','ga'],['vu','bu']]){
+    for(const t of [0,.5,.7,1])assert.deepEqual(pose(x,t).map(m=>m.p),pose(y,t).map(m=>m.p),x+y);
+  }
+  assert.deepEqual(tongue(pose('long',.35)),tongue(pose('long',.94)));
+  assert.ok(minimum(pose('q',.69))[1]<.16&&minimum(pose('te',.69))[1]>.3);
+  assert.ok(uvula(pose('n',.75))>uvula(pose('n',.5))+5);
  }
 });

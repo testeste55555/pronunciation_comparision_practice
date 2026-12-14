@@ -1,3 +1,4 @@
+import {kana,order} from './kana.js?v=11';
 // All dimensions are illustrative model units. X posterior, Y superior, Z lateral.
 // See docs/ARTICULATION_3D.md. These coordinates are not traced patient data.
 const pi=Math.PI, {sin,cos,abs,exp,sqrt,min,max}=Math;
@@ -96,16 +97,61 @@ const consonants={
   hi:[{shape:[6,-3,1,6,12,18.35,16,9],gap:7,jaw:5,spread:3},vowels.i],
   ma:[{shape:[7,-5,-3,-1,1,3,5,4],gap:0,jaw:3,nasal:1},vowels.a]
 };
-function sequence(sound,t){
-  const [target,end,release]=consonants[sound]||[vowels[sound],rest];
-  const [a,b,start,stop]=t<=.5?[rest,target,0,.5]:!release?[target,end,.5,1]:
-    t<=.7?[target,release,.5,.7]:[release,end,.7,1];
-  const weight=(1-cos(pi*(t-start)/(stop-start)))/2;
+// Each consonant targets an oral posture and resolves to its following
+// vowel. Voicing is deliberately not encoded as extra tongue displacement.
+const contact={
+ k:{shape:[7,-4,-1,3,7,13,18,20.6],gap:8,jaw:6},
+ ky:{shape:[6.6,-3,1,6,10,17.5,20.4,18.6],gap:7,jaw:5},
+ s:{shape:[6.8,-2,9.6,10.1,9,8,9,8],gap:5,jaw:3,groove:1.8},
+ n:{...consonants.ta[0],nasal:1},
+ ny:{shape:[6.8,-1,6,12,17.8,19.9,13,7],gap:6,jaw:4,nasal:1},
+ y:{shape:[6.5,-2,2,7,12,17.7,14,8],gap:6,jaw:5,spread:2},
+ w:{...vowels.u,gap:4,round:.6},
+ r:{shape:keys.ra.hold,gap:10,jaw:7},
+ sh:{shape:keys.shi.hold,gap:5,jaw:3,spread:2,groove:2.1},
+ stop:{shape:[7,-5,-3,-1,1,3,5,4],gap:0,jaw:3,seal:1},
+ N:{shape:[7,-4,-1,3,7,13,18.3,20.6],gap:7,jaw:5,nasal:1}
+};
+function buildTargets({type,pal,v}){
+  const vowel=vowels[v];
+  let target={
+    k:pal?contact.ky:contact.k,g:pal?contact.ky:contact.k,
+    s:contact.s,sh:contact.sh,n:contact.n,ny:contact.ny,
+    t:consonants.ta[0],d:consonants.ta[0],m:consonants.ma[0],
+    p:contact.stop,b:contact.stop,B:contact.stop,y:contact.y,w:contact.w,r:contact.r,
+    hy:consonants.hi[0],N:contact.N,Q:consonants.ta[0],L:vowels.i,
+    V:vowel,h:vowel
+  }[type];
+  if(['ch','j','ts','z'].includes(type)){
+    const [seal,,release]=consonants[['ch','j'].includes(type)?'chi':'tsu'];
+    return [seal,vowel,release];
+  }
+  if(pal&&['r','m','b','p'].includes(type)){
+    const high=contact.y.shape;
+    target={...target,shape:target.shape.map((x,i)=>i<4&&type==='r'?x:high[i])};
+  }
+  return [target,type==='V'?rest:vowel];
+}
+for(const sound of order){
+  if(!keys[sound]&&!vowels[sound]&&!consonants[sound])consonants[sound]=buildTargets(kana[sound]);
+}
+function between(a,b,weight){
   const pose={shape:a.shape.map((v,i)=>mix(v,b.shape[i],weight))};
-  for(const key of ['gap','jaw','round','spread','nasal','groove']){
+  for(const key of ['gap','jaw','round','spread','nasal','groove','seal']){
     pose[key]=mix(a[key]??0,b[key]??0,weight);
   }
   return pose;
+}
+function sequence(sound,t){
+  const [target,end,release]=consonants[sound]||[vowels[sound],rest];
+  // Only these word contexts are shown: てんき, きって, ビーだま.
+  // A plateau here represents a sustained gesture even without a viewing pause.
+  if(sound==='q')return t<.3?between(vowels.i,target,t/.3):t<=.72?target:between(target,end,(t-.72)/.28);
+  if(sound==='long')return t<.25?between({...contact.stop,shape:vowels.i.shape},vowels.i,t/.25):vowels.i;
+  if(sound==='n')return t<=.5?between(vowels.e,target,t*2):t<.75?between(target,contact.ky,(t-.5)*4):between(contact.ky,end,(t-.75)*4);
+  const [a,b,start,stop]=t<=.5?[rest,target,0,.5]:!release?[target,end,.5,1]:
+    t<=.7?[target,release,.5,.7]:[release,end,.7,1];
+  return between(a,b,(1-cos(pi*(t-start)/(stop-start)))/2);
 }
 function posture(sound,t){
   if(!keys[sound])return sequence(sound,t);
@@ -123,7 +169,7 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
     }
     out.push(solid(part,name,n,m,fn,section));
   }
-  const {shape:q,gap,jaw,u,round=0,spread=0,nasal=0,groove=0}=posture(sound,t);
+  const {shape:q,gap,jaw,u,round=0,spread=0,nasal=0,groove=0,seal=0}=posture(sound,t);
   // Hinge the velum at the back of the hard palate. The nasal cavity
   // itself is outside this model.
   function velum(x,y,z){
@@ -153,23 +199,30 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
   },cut);
   // Bound the raised tongue by the same palate section used in the mesh.
   const roofLine=Array.from({length:37},(_,i)=>curve(vault,i/36));
+  // Extend the constraint over the velum for dorsal stops and the nasal
+  // before /k/. The moving palate and tongue use the same hinge.
+  if(kana[sound].back)for(let i=1;i<=36;i++){
+    const [x,lo,hi,w]=curve(veil,i/36);
+    const [X,Y]=velum(x,lo,0);
+    roofLine.push([X,Y,hi+Y-lo,w]);
+  }
   function ceiling(x,z){
     const i=roofLine.findIndex(row=>row[0]>=x);
     if(i<1)return Infinity;
     const a=roofLine[i-1],b=roofLine[i],u=(x-a[0])/(b[0]-a[0]);
     function height([,lo,hi,w]){
       const s=min(1,abs(z)/w),c=-Math.pow(1-s*s,.32);
-      return mix(lo,hi,.5+.5*c)-(lo-8.8)*s*s*(1-.28*c);
+      return mix(lo,hi,.5+.5*c)-(x>52?3:lo-8.8)*s*s*(1-.28*c);
     }
     return mix(height(a),height(b),u);
   }
   // Keep the underside independent of the raised blade. A height tied
   // to q[2] made a deep notch under つ. Ease into the shared vowel.
-  const blade=sound==='chi'||sound==='tsu'?sin(pi*min(1,t/.5)/2)**2*(t<.7?1:cos((t-.7)*pi/.6)**2):0;
+  const blade=kana[sound].affricate||['ny','s'].includes(kana[sound].type)?sin(pi*min(1,t/.5)/2)**2*(t<.7?1:cos((t-.7)*pi/.6)**2):0;
   const rows=[[q[0]+.35*blade,q[1]-.7-blade,q[1]+.6*blade,1.7],[(q[0]+11)/2,q[1]-3.1,mix(q[1],q[2],.7)+.23,6.6],[11,mix(q[2]-8,q[1]-6.4,blade),q[2],9],[15,-12,q[3],12],[21,-16,q[4],13.8],[32,-22,q[5],16.1],[44,-26,q[6],17.4],[53,-30,q[7],19],[62,-38,q[7]-7,17],[70,-47,-14,14],[74,-48,-25,10],[73,-48.5,-40,6]];
   add('tongue','舌',64,M,(t,a)=>{
     const [x,b,h,w]=curve(rows,t),s=sin(a),c=cos(a);
-    const channel=sound==='shi'?2.1*u*bump(x,19,11):groove*bump(x,sound==='tsu'?12:19,11);
+    const channel=sound==='shi'?2.1*u*bump(x,19,11):groove*bump(x,['ts','z','s'].includes(kana[sound].type)?12:19,11);
     let y=mix(b,h,(1+pow(c,.78))/2);
     if(c>0)y+=(channel*(1-exp(-s*s*13))+.45*(1-exp(-s*s*45)))*c;
     // Round the tip back slightly at its lower edge to clear the incisors.
@@ -216,7 +269,7 @@ function anatomy(sound='shi',t=.5,cut=true,preview=false){
       const h=sound==='fu'||!keys[sound]
         ? (gap/2)*max(0,1-(v/(.89-.22*rounded))**2)+.58*f*f
         : (gap/2)*max(0,1-(v/(.89-.24*rounded))**2);
-      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3*(1-nasal))+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
+      return [-9.5-1.4*rounded+19*f*f+(6.5-2*f)*r*pow(cos(a),.83)+(up?0:1.3*(1-nasal-seal))+2*sin(a),mid+sign*(h+dy*(1+sin(a))+.92*max(0,cos(a))**2-.58*f*f),z];
     });
   }
   return out;

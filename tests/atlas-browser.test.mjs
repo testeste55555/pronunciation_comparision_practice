@@ -1,3 +1,4 @@
+import {order,kana} from '../site/assets/kana.js';
 // Exercise the real atlas in the Chrome installation on the GitHub-hosted
 // Linux runner. Serve only the viewer's own files on an ephemeral loopback port.
 import {test} from 'node:test';
@@ -34,23 +35,39 @@ function inspect(){
       get('currentSound').click();
       check(get('soundPicker').open,'picker');
       const options=[...document.querySelectorAll('[data-sound]')];
-      check(options.map(b=>b.textContent).join('')==='あいうえおたちつひましふら','kana');
-      options.forEach(fit);
-      options.at(-1).click();
+      check(options.length===107,'coverage');
+      const group=i=>document.querySelector('button[data-group="'+i+'"]').click();
+      const sound=id=>document.querySelector('[data-sound="'+id+'"]');
+      for(let i=0;i<4;i++){
+        group(i);
+        const shown=options.filter(b=>!b.hidden);
+        check(shown.length===[46,25,33,3][i],'group count '+i);
+        for(const b of shown){
+          b.scrollIntoView({block:'nearest'});fit(b);
+          check(b.scrollWidth<=b.clientWidth+1,'clipped '+b.dataset.sound);
+        }
+      }
+      group(0);sound('ra').click();
       check(!get('soundPicker').open&&get('kana').textContent==='ら','pick');
       check(get('section').getAttribute('aria-pressed')==='true'&&get('view').value==='front','section preserved');
       get('intact').click();check(get('intact').getAttribute('aria-pressed')==='true','intact again');
-      get('nextSound').click();check(get('kana').textContent==='あ','wrap next');
+      get('nextSound').click();check(get('kana').textContent==='り','next');
       get('prevSound').click();check(get('kana').textContent==='ら','wrap previous');
       for(const mode of ['section','intact']){
         get(mode).click();
         for(const b of options){
-          get('currentSound').click();b.click();
+          const id=b.dataset.sound;
+          get('currentSound').click();group(window.meta[id].group);
+          check(!b.hidden,'cannot select '+id);b.click();
+          const sample=get(window.meta[id].recorded?'hear':'example');
+          check(!sample.hidden&&sample.querySelector('b').textContent===b.textContent,'example '+id);
+          check(get('hear').hidden!==window.meta[id].recorded,'recording '+id);
+          check(get('kana').scrollWidth<=get('kana').clientWidth+1,'clipped header '+id);
           check(get('kana').textContent===b.textContent&&location.hash==='#'+b.dataset.sound,'switch '+b.textContent);
           check(get(mode).getAttribute('aria-pressed')==='true'&&get('view').value==='front','mode '+b.textContent);
           get('settings').click();
           const steps=[...document.querySelectorAll('[data-step]:not([hidden])')];
-          const affricate='ちつ'.includes(b.textContent);
+          const affricate=window.meta[id].affricate;
           check(steps.length===(affricate?4:3),'steps');
           if('あいうえお'.includes(b.textContent))check(steps[1].textContent==='母音'&&steps[2].textContent==='戻す','vowel');
           steps[affricate?2:1].click();
@@ -58,6 +75,13 @@ function inspect(){
         }
       }
       const click=id=>get(id).click();
+      click('nextSound');check(get('kana').textContent==='あ','last wraps');
+      click('currentSound');click('scriptMode');group(2);sound('kya').click();
+      check(get('kana').textContent==='キャ','katakana');
+      click('compare');click('custom');group(2);sound('kya').click();group(0);sound('ka').click();
+      check(get('duo').hidden===false&&get('second').textContent==='カ','custom pair');
+      click('second');click('leave');check(get('kana').textContent==='キャ','return to kana');
+      click('currentSound');click('scriptMode');group(0);sound('ra').click();
       const snap=()=>JSON.stringify(window.atlasState());
       click('plus');get('model').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}));
       for(const key of ['fu-ma','u-o','chi-tsu']){
@@ -93,24 +117,26 @@ function inspect(){
       if(innerWidth>=1200){
         const ctx=new OfflineAudioContext(1,44100,44100);
         for(const b of options){
+          if(!window.meta[b.dataset.sound].recorded)continue;
           const src='assets/audio/public/'+b.dataset.sound+'.mp3';
           const response=await fetch(src);
           const clip=await ctx.decodeAudioData(await response.arrayBuffer());
-          check(clip.duration>.15&&clip.duration<4&&clip.getChannelData(0).some(x=>Math.abs(x)>.02),'invalid '+src);
+          check(clip.duration>.10&&clip.duration<6&&clip.getChannelData(0).some(x=>Math.abs(x)>.02),'invalid '+src);
         }
       }
       await report('passed');
     }catch(e){await report(e.message)}
   });
 }
-test('atlas controls and stage fit a projector and phone', {timeout:125000},async t=>{
+test('atlas controls and stage fit a projector and phone', {timeout:420000},async t=>{
   if(process.env.GITHUB_ACTIONS!=='true'||process.platform!=='linux')return t.skip('GitHub Linux only');
   const chrome='/usr/bin/google-chrome';
   try{await access(chrome)}catch{return t.skip('Chrome unavailable')}
   const files=new Map();
-  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js']){
+  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js','assets/kana.js']){
     let body=await readFile(new URL('../site/'+path,import.meta.url),'utf8');
     if(path==='assets/atlas.js')body+=`
+      window.meta=kana;
       window.atlasState=()=>{
        const {width,height}=canvas.getBoundingClientRect();
        const cam=projection(width,height,yaw,pitch,zoom,focus);
@@ -120,7 +146,8 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
     if(path==='atlas.html')body=body.replace('</body>','<script>('+inspect.toString()+')()</script></body>');
     files.set('/'+path,[path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript',body]);
   }
-  for(const id of ['a','i','u','e','o','ta','chi','tsu','hi','ma','shi','fu','ra']){
+  for(const id of order){
+    if(!kana[id].recorded)continue;
     const voice='assets/audio/public/'+id+'.mp3';
     files.set('/'+voice,['audio/mpeg',await readFile(new URL('../site/'+voice,import.meta.url))]);
   }
@@ -142,7 +169,7 @@ test('atlas controls and stage fit a projector and phone', {timeout:125000},asyn
   try{
     for(const size of ['1280,720','1024,768','390,844']){
       const completed=new Promise(resolve=>{finish=resolve});
-      const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:36000},err=>finish(err?.message||'early exit'));
+      const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html#fu'],{timeout:130000},err=>finish(err?.message||'early exit'));
       try{
         const result=await completed;
         assert.equal(result,'passed',size+' '+result);

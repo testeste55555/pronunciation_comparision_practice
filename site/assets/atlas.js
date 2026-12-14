@@ -1,5 +1,6 @@
-import {anatomy,projection,raster,palette,glb,lipGuide} from './articulation.js?v=10';
-import {end,flowEnd,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=10';
+import {kana,order,asKatakana} from './kana.js?v=11';
+import {anatomy,projection,raster,palette,glb,lipGuide} from './articulation.js?v=11';
+import {end,flowEnd,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=11';
 const $=id=>document.getElementById(id);
 const sounds={
  a:["あ","[a]　母音","口を大きく開ける","下あごを下げ、舌を低い位置に置きます。",[29,-2,0],[27,0,0,88]],
@@ -17,22 +18,76 @@ const sounds={
  ra:['ら','[ɾ]　有声歯茎はじき音の一例','舌先を一度だけ当てる','舌先が上の歯ぐき付近に短く触れ、すぐに離れます。前後の母音や話者によって触れる場所は変わります。',[10.5,11.6,0],[13,5,0,52]]
 };
 const canvas=$('model'),ctx=canvas.getContext('2d');
-let sound=Object.hasOwn(sounds,location.hash.slice(1))?location.hash.slice(1):'shi';
+let sound='shi';
 let view='whole',phase=.5,zoom=1,yaw,pitch,focus,cut=false,group,meshes=[],ids;
 let labelTimer;
 let enabled=new Set(),pending=0,timer,drag=null,low=false;
 let running=false,elapsed=0,previous=null,tickId=0;
 const pairs={'fu-ma':['fu','ma'],'u-o':['u','o'],'chi-tsu':['chi','tsu']};
-const words={a:'あめ',i:'いぬ',u:'うみ',e:'えき',o:'おと',ta:'たまご',chi:'ちず',tsu:'つぎ',hi:'ひと',ma:'まど',shi:'した',fu:'ふね',ra:'さら'};
+
 const cues={
  a:'くちを おおきく あけます。',i:'くちを すこし よこに ひきます。',u:'くちを ちいさく あけます。',e:'「い」より くちを あけます。',o:'くちを まるく します。',
  ta:'したを つけて、すぐ はなします。',chi:'したの まえの ほうを つけて、すこし はなします。',tsu:'うえの はの うしろに したを つけて、はなします。',
  hi:'したの まんなかを あげます。',ma:'くちを とじて、ひらきます。',shi:'したの まえを あげて、いきを だします。',fu:'くちを とじないで、いきを だします。',ra:'したの さきを かるく いっかい つけます。'
 };
+// Teacher notes describe the illustrated example, not every realisation.
+const gestures={
+ k:['k','舌の奥で閉じる','舌の後ろを上あごの奥につけて離します。','したの おくを つけて、はなします。'],
+ g:['ɡ','舌の奥で閉じ、声を出す','カ行と近い位置で閉じる有声の例です。語中では鼻音などもあります。','したの おくを つけて、こえを だします。'],
+ s:['s','歯ぐきの近くにすきまを作る','舌と上の歯ぐきの間を狭めます。中央を閉じきらず息を通します。','はの うしろから いきを だします。'],
+ sh:['ɕ','舌の前の方を上げる','上あごと舌の間の細いすきまに息を通します。','したの まえを あげます。'],
+ z:['d͡z','一度閉じてから、すきまを作る','語頭で閉鎖を伴う例です。語中などで閉鎖のない [z] もあります。','したを つけて、すこし はなします。'],
+ j:['d͡ʑ','舌の前の方で閉じ、声を出す','閉鎖を伴う例です。語中などで摩擦音 [ʑ] になることがあります。','したの まえを つけて、すこし はなします。'],
+ t:['t','舌を歯ぐきに当てて離す','上の前歯のすぐ後ろを一度閉じて離します。','したを つけて、すぐ はなします。'],
+ d:['d','歯ぐきで閉じ、声を出す','舌で上の歯ぐき付近を閉じて離します。声帯は表示していません。','したを つけて、こえを だします。'],
+ ch:['t͡ɕ','舌の前の方で閉じて少し離す','閉鎖と直後の狭めを一続きで示します。','したの まえを つけて、すこし はなします。'],
+ n:['n','舌を歯ぐきに当てる','口の前を舌で閉じ、軟口蓋を下げて鼻へ息を通します。','したを つけて、はなに いきを とおします。'],
+ ny:['ɲ','舌の前の方を広くつける','口蓋化した鼻音の一例です。軟口蓋を下げ、舌を上あごにつけます。','したの まえを ひろく つけます。'],
+ h:['h','母音の口で息を出す','声門で作る音です。声門は模型の外にあるため、後ろの母音の口形を見せます。','くちを あけて、いきを だします。'],
+ hy:['ç','舌を硬口蓋に近づける','舌の前寄りを上げ、細いすきまに息を通す例です。「し」との違いには個人差があります。','したを あげて、いきを だします。'],
+ m:['m','上下の唇を閉じる','唇を閉じたまま軟口蓋を下げ、鼻に息を通します。','くちを とじて、はなに いきを とおします。'],
+ b:['b','唇を閉じて、声を出す','両唇で一度閉じて開きます。パ行との違いを唇だけで判定できません。','くちを とじて、こえを だします。'],
+ p:['p','唇を閉じてから開く','両唇を閉じ、開放します。息の強さは示していません。','くちを とじて、ぱっと あけます。'],
+ y:['j','「い」に近い形から動かす','舌の前の方を硬口蓋に近づけ、切れ目なく母音へ移ります。','「い」の くちから すぐ うごかします。'],
+ r:['ɾ','舌先を一度だけ当てる','上の歯ぐき付近に軽く触れて離す例です。触れる位置には幅があります。','したの さきを かるく いっかい つけます。'],
+ w:['ɰᵝ','小さな開きから「あ」へ','舌の奥を上げ、唇を軽く狭めてから開く例です。','ちいさい くちから あけます。'],
+ V:['o','助詞の「を」','共通語では「お」と同じ口の形です。「わ」のような動きは加えません。','「お」と おなじです。'],
+ N:['ŋ','「てんき」の「ん」','次の「き」に備えて舌の奥で閉じ、鼻へ息を通す例です。「ん」の位置は次の音で変わります。','したの おくを つけて、はなに いきを とおします。'],
+ Q:['tː','「きって」の「っ」','「て」に向けた閉鎖を保ちます。「つ」と読んだり、途中に母音を入れたりしません。摩擦音の前は動きが変わります。','ひとつ まって、「て」。'],
+ L:['iː','「ビーだま」の「ー」','「ビ」の母音をもう一拍保ちます。伸ばす音により口形は変わります。','くちを かえずに、のばします。'],
+ B:['bɯ','外来語の「ヴ」','「ブ」に近く発音する一例です。唇と上の歯で作る [v] はこの図の対象外です。','「ぶ」に ちかい おとです。']
+};
+const basics={a:'あ',i:'い',u:'う',e:'え',o:'お'};
+const lipView=[-9,-1,0,58];
+const positions={
+ k:[52,18.7,0],g:[52,18.7,0],N:[53,18,0],ny:[25,18,0],y:[32,18,0],
+ sh:[20,16,0],hy:[32,19,0],ch:[19,16,0],j:[19,16,0],s:[11,11,0],z:[11,12,0],
+ h:null,V:null,L:null
+};
+for(const id of order){
+ if(sounds[id])continue;
+ const {label,type,v,pal,lips,back,group,word,recorded}=kana[id];
+ const [ipa,title,description,cue]=gestures[type];
+ const marker=Object.hasOwn(positions,type)?positions[type]:[10,11.5,0];
+ const camera=back?[48,9,0,72]:lips?lipView:type==='h'||type==='L'?[34,4,0,92]:[marker[0]+6,6,0,68];
+ const special=['N','Q','V','L','B'].includes(type);
+ const transition=special?'':(pal?' 舌の前も上げます。':'')+' 「'+basics[v]+'」へ移ります。';
+ const note=group===2?' 小さいかなまで一拍です。':id==='di'||id==='du'?' 共通語では「'+(id==='di'?'じ':'ず')+'」と同じ音です。':'';
+ sounds[id]=[label,'['+ipa+(pal?'ʲ':'')+']　'+(special?'発音':'子音')+'の一例',title,description+transition+note,marker,camera];
+ cues[id]=group===2?'ひとつの リズムで「'+label+'」。':cue;
+}
+
+let katakana=false;
+const script=text=>katakana?asKatakana(text):text;
+const labelOf=id=>script(kana[id].label);
 let pair=null,backup=null,blind=false,guides=true,flow=false;
 const duration=()=>flow?flowEnd:end;
 const marks=()=>guides&&!blind;
-const entry=location.hash.slice(1);
+const entry=location.hash.slice(1),requested=entry.split('-');
+if(Object.hasOwn(kana,entry))sound=entry;
+if(requested.length===2&&requested[0]!==requested[1]&&requested.every(id=>Object.hasOwn(kana,id))){
+ pairs[entry]=requested;sound=requested[0];
+}
 const voice=new Audio();
 let voiceTimer,session=0;
 function silence(){
@@ -41,7 +96,7 @@ function silence(){
 }
 $('hear').onclick=()=>{
  const wasPlaying=$('hear').getAttribute('aria-pressed')==='true';
- silence();if(wasPlaying||blind)return;
+ silence();if(wasPlaying||blind||!kana[sound].recorded)return;
  pause();phase=.5;elapsed=0;setPlayLabel();rebuild();
  const ticket=session;
  let remaining=Number($('times').value);
@@ -57,7 +112,7 @@ $('hear').onclick=()=>{
  $('hear').setAttribute('aria-pressed','true');play();
 };
 function pairHome(){
- cut=pair==='chi-tsu';preset('close');
+ cut=!lips();preset('close');
 }
 function enterPair(key){
  pause();silence();
@@ -69,7 +124,7 @@ function switchSide(n){
  silence();pause();
  sound=pairs[pair][n];
  // Compare homologous consonants, never a following vowel with a closure.
- phase=pair==='chi-tsu'&&phase>=.6?.7:.5;
+ phase=twoReleases()&&phase>=.6?.7:.5;
  elapsed=0;setPlayLabel();rebuild();
 }
 $('first').onclick=()=>switchSide(0);
@@ -92,11 +147,11 @@ $('motion').onchange=()=>{
 function syncPair(){
  $('duo').hidden=$('blind').hidden=!pair;
  $('solo').hidden=$('compare').hidden=!!pair;
- $('stops').hidden=pair!=='chi-tsu';
+ $('stops').hidden=!twoReleases();
  $('blind').setAttribute('aria-pressed',String(blind));
  $('blind').textContent=blind?'かな表示':'形だけ';
  $('settings').hidden=blind;
- $('stops').setAttribute('aria-label',blind?'動きの段階':'ち・つの形');
+ $('stops').setAttribute('aria-label','動きの段階');
  $('blind').title=blind?'かなと音声を戻す':'かな・目印・音声を隠す';
  $('listen').hidden=blind;
  $('guides').disabled=blind;
@@ -104,37 +159,83 @@ function syncPair(){
  $('guides').setAttribute('aria-pressed',String(marks()));
  if(pair)pairs[pair].forEach((id,n)=>{
    const b=$(n?'second':'first');
-   b.textContent=blind?String(n+1):sounds[id][0];
+   b.textContent=blind?String(n+1):labelOf(id);b.dataset.wide=String(b.textContent.length>1);
    b.setAttribute('aria-pressed',String(id===sound));
  });
- const label=$('hear').querySelector('span'),kana=sounds[sound][0];
- const strong=document.createElement('b');strong.textContent=kana;
- const [before,after]=words[sound].split(kana);
- label.replaceChildren(before,strong,after);
- $('hear').setAttribute('aria-label',words[sound]+' の録音を聞く・停止');
+ const {label,word,recorded}=kana[sound];
+ $('hear').hidden=!recorded;$('example').hidden=recorded;
+ const host=recorded?$('hear').querySelector('span'):$('example');
+ const strong=document.createElement('b'),offset=word.indexOf(label);
+ strong.textContent=labelOf(sound);
+ host.replaceChildren(script(word.slice(0,offset)),strong,script(word.slice(offset+label.length)));
+ if(!recorded){
+   const note=document.createElement('small');note.textContent='文字例・録音なし';host.append(note);
+ }
+ $('hear').setAttribute('aria-label',script(word)+' の録音を聞く・停止');
+ $('currentSound').dataset.wide=String(label.length>1);
  $('cue').textContent='声かけ　'+cues[sound];
 }
-const order=Object.keys(sounds);
-const isVowel=()=>sound.length===1;
-const affricate=()=>sound==='chi'||sound==='tsu';
-const lips=()=>pair?pair!=='chi-tsu':['fu','ma','o'].includes(sound);
+const isVowel=()=>kana[sound].type==='V';
+const affricate=()=>kana[sound].affricate;
+const twoReleases=()=>pair&&pairs[pair].every(id=>kana[id].affricate);
+const lips=()=>pair?pairs[pair].every(id=>kana[id].lips||id==='u'):kana[sound].lips;
+const widePair=()=>pair&&pairs[pair].some(id=>kana[id].back||kana[id].lips||['V','h','L'].includes(kana[id].type));
 const picker=$('soundPicker');
+let page=0,choosing=false,firstPick=null;
+const buttons=new Map();
+function choosePage(n){
+ page=n;
+ $('soundGrid').dataset.group=n;
+ for(const b of document.querySelectorAll('button[data-group]')){
+   b.setAttribute('aria-pressed',String(+b.dataset.group===page));
+ }
+ for(const [id,b] of buttons){
+   b.hidden=kana[id].group!==page;
+   b.textContent=labelOf(id);
+   b.dataset.first=String(firstPick===id);
+   b.setAttribute('aria-pressed',String(id===(choosing?firstPick:sound)));
+ }
+ $('scriptMode').textContent=katakana?'ひらがな':'カタカナ';
+ $('scriptMode').setAttribute('aria-pressed',String(katakana));
+ $('custom').textContent=choosing?'選び直す':'2つ選ぶ';
+ $('custom').setAttribute('aria-pressed',String(choosing));
+ $('pairs').hidden=choosing;
+ $('chooseHint').hidden=!choosing;
+ $('chooseHint').textContent=firstPick?labelOf(firstPick)+' と　どれを くらべますか？':'1つ目を 選んでください';
+ $('picker-title').textContent=choosing?'2つの音をくらべる':'音を選ぶ';
+ for(const b of document.querySelectorAll('[data-pair]'))b.textContent=pairs[b.dataset.pair].map(labelOf).join('・');
+ for(const b of document.querySelectorAll('button[data-group]'))b.textContent=script(['あ〜ん','が〜ぽ','きゃ〜','っ・ー・ゔ'][+b.dataset.group]);
+ picker.scrollTop=0;
+}
 for(const id of order){
  const b=document.createElement('button');
- b.dataset.sound=id;b.textContent=sounds[id][0];
- b.onclick=()=>{picker.close();if(id!==sound)changeSound(id)};
+ b.dataset.sound=id;buttons.set(id,b);
+ b.onclick=()=>{
+   if(choosing){
+     if(!firstPick||firstPick===id){firstPick=firstPick?null:id;choosePage(page);return}
+     const key=firstPick+'-'+id;
+     pairs[key]=[firstPick,id];picker.close();enterPair(key);$('first').focus();return;
+   }
+   picker.close();if(id!==sound)changeSound(id);
+ };
  $('soundGrid').append(b);
 }
+for(const b of document.querySelectorAll('button[data-group]'))b.onclick=()=>choosePage(+b.dataset.group);
+$('scriptMode').onclick=()=>{katakana=!katakana;sync();choosePage(page)};
+$('custom').onclick=()=>{choosing=!choosing||!!firstPick;firstPick=null;choosePage(page)};
 function moveSound(step){
  changeSound(order[(order.indexOf(sound)+step+order.length)%order.length]);
 }
 $('prevSound').onclick=()=>moveSound(-1);
 $('nextSound').onclick=()=>moveSound(1);
-$('currentSound').onclick=()=>{
- pause();silence();picker.showModal();
- picker.querySelector('[aria-pressed="true"]').focus();
-};
-$('compare').onclick=()=>{pause();silence();picker.showModal();$('pairs').firstElementChild.focus()};
+function openPicker(compare){
+ pause();silence();choosing=false;firstPick=null;
+ choosePage(kana[sound].group);
+ picker.showModal();
+ (compare?$('pairs').firstElementChild:buttons.get(sound)).focus();
+}
+$('currentSound').onclick=()=>openPicker(false);
+$('compare').onclick=()=>openPicker(true);
 for(const b of document.querySelectorAll('[data-pair]'))b.onclick=()=>{
  picker.close();enterPair(b.dataset.pair);$('first').focus();
 };
@@ -148,17 +249,17 @@ for(const part of parts){
 }
 function sync(){
  syncPair();
- const [kana,ipa,title,desc]=sounds[sound];
- $('kana').textContent=kana;
- $('currentSound').setAttribute('aria-label',kana+'、音を選ぶ');
- $('phase').setAttribute('aria-label',(blind?'':kana)+' の口の動き');
+ const [,ipa,title,desc]=sounds[sound],k=labelOf(sound);
+ $('kana').textContent=k;
+ $('currentSound').setAttribute('aria-label',k+'、音を選ぶ');
+ $('phase').setAttribute('aria-label',(blind?'':k)+' の口の動き');
  for(const b of document.querySelectorAll('[data-step]')){
    const step=Number(b.dataset.step);
    b.hidden=step===70&&!affricate();
-   if(step===50)b.textContent=isVowel()?'母音':affricate()||sound==='ta'||sound==='ma'?'閉鎖':'子音';
-   if(step===100)b.textContent=isVowel()?'戻す':'母音';
+   if(step===50)b.textContent=isVowel()?'母音':sound==='long'?'のばす':sound==='n'?'ん':affricate()||['k','g','m','b','p','n','ny','t','d','B','Q'].includes(kana[sound].type)?'閉鎖':'子音';
+   if(step===100)b.textContent=isVowel()?'戻す':sound==='long'?'終わり':'母音';
  }
- $('ipa').textContent=kana+'　'+ipa;$('point').textContent=title;$('desc').textContent=desc+(sound==='fu'?' 水色は観察用に少し広げた唇のすきまです。':['shi','hi'].includes(sound)?' 断面の水色は舌と上あごのすきまです。':'');
+ $('ipa').textContent=k+'　'+ipa;$('point').textContent=title;$('desc').textContent=desc+(sound==='fu'?' 水色は観察用に少し広げた唇のすきまです。':['shi','hi'].includes(sound)?' 断面の水色は舌と上あごのすきまです。':'');
  syncPhase();
  $('picked').textContent='';
  $('view').value=view;
@@ -170,7 +271,7 @@ function sync(){
  drawSoon(running);
 }
 function syncPhase(){
- const kana=blind?'':sounds[sound][0];
+ const kana=blind?'':labelOf(sound);
  $('seal').setAttribute('aria-pressed',String(phase===.5));
  $('narrow').setAttribute('aria-pressed',String(phase===.7));
  $('phase').value=Math.round(phase*100);
@@ -186,9 +287,9 @@ function camera(){
  zoom=1;focus=null;
  [yaw,pitch]=({section:lips()?[-.17,.025]:[-.31,.16],whole:lips()?[-1.29,.04]:[-1.12,.3],front:[-Math.PI/2,0],lower:[-1.05,.75],top:[-1.57,1.32],close:lips()?[-Math.PI/2,0]:[0,0]})[cut&&view==='whole'?'section':view];
  if(view==='close'){
-   focus=pair?(lips()?[-9,-1,0,58]:[19,5,0,58]):sounds[sound][5];
+   focus=pair?(lips()?lipView:widePair()?[31,3,0,105]:[19,5,0,58]):sounds[sound][5];
    if(cut&&lips()){yaw=0;focus=[-10,-1,0,45]}
-   if(!cut&&!lips()){yaw=-.68;pitch=.15;focus=[22,3,0,80]}
+   if(!cut&&!lips()){yaw=-.68;pitch=.15;focus=widePair()||(!pair&&kana[sound].back)?[34,2,0,109]:[22,3,0,80]}
  }
  if(view==='lower')focus=[30,-13,0,104];
  if(view==='front')focus=[36,-8,0,116];
@@ -198,7 +299,7 @@ function camera(){
 }
 function preset(name){
  view=name;camera();
- enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'?(lips()?['lip']:pair?['tongue','roof','teeth']:['tongue','roof']):parts);
+ enabled=new Set(view==='lower'?['tongue','gum','teeth','floor']:view==='top'?['tongue']:view==='close'?(lips()?['lip']:widePair()||(!pair&&kana[sound].back)?['tongue','roof','soft','teeth','lip']:pair||kana[sound].nasal?['tongue','roof','soft','teeth']:['tongue','roof']):parts);
  rebuild();
 }
 function rebuild(){group=anatomy(sound,phase,cut,running);sync()}
@@ -315,7 +416,7 @@ function paint(){
  if(!marks())return;
  if(guide)gapGuide(cam);
  const key='tongue';
- if(!isVowel()&&!lips()&&phase===.5&&enabled.has(key)&&cut&&(view==='whole'||view==='close')&&Math.abs(yaw)<1.8&&Math.abs(pitch)<.58){
+ if(sounds[sound][4]&&!isVowel()&&!kana[sound].lips&&!lips()&&phase===.5&&enabled.has(key)&&cut&&(view==='whole'||view==='close')&&Math.abs(yaw)<1.8&&Math.abs(pitch)<.58){
    const [x,y]=cam.point(...sounds[sound][4]);
    const r=ratio*(view==='close'?26:15);
    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
@@ -390,6 +491,6 @@ $('save').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='oral-'+sound+'-'+(cut?'section':'whole')+'-'+Math.round(phase*100)+'.glb';
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
-preset('whole');
+choosePage(kana[sound].group);preset('whole');
 if(Object.hasOwn(pairs,entry))enterPair(entry);
 new ResizeObserver(()=>drawSoon()).observe(canvas);
