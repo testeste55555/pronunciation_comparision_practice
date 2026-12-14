@@ -1,5 +1,7 @@
 # 国語研の検索表と3Dモデルの13音
 
+> 初期13音の記録です。拡張版は[139項目の検品表](../../docs/KANA_REVIEW.md)を参照してください。
+
 [資料案内](../README.md) · [CSV](mora.csv) · [ウェブ版 rtMRIDB](https://rtmridb.ninjal.ac.jp/) · [国語研の解説書・付録1](https://rtmridb.ninjal.ac.jp/Introduction-to-the-rtMRIDB_v2-en.pdf)
 
 **「ち」は MU2 の2番、「ふ」は MU2 の21番。** アプリのURLの末尾と、国語研の検索用表記が違う。下表の TEXT と PHONEME は発話材料のコード。最後の列は現行アプリの観察対象で、母音そのもの、または子音部だけを表す。話者の実際の発音の転写ではない。

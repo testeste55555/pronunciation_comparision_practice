@@ -1,5 +1,7 @@
 # 発音比較・口腔図 ｜ 3Dモデルの品質向上計画
 
+> 初期13音の記録です。拡張版は[139項目の検品表](KANA_REVIEW.md)を参照してください。
+
 **2026年12月14日追記**　[実装と検品結果、改修前後の画像、教師用の確認表](ARTICULATION_3D_REVIEW.md)。以下は改修前の計画として保存。専門家の監修・教室での試行は未実施。
 
 2026年12月13日　｜　対象 [公開版の13音](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)　｜　調査時点 [2a354cc](https://github.com/testeste55555/pronunciation_comparision_practice/tree/2a354cc3f9883ac6fed31354b864e136db26ed73)

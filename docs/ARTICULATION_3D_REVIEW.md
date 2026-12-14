@@ -1,7 +1,9 @@
 # 口腔3Dの検品記録　2026年12月14日
 
+> 初期13音の記録です。拡張版は[139項目の検品表](KANA_REVIEW.md)を参照してください。
+
 **判定　教師が模型と録音を検討するための試作。全13音とも授業使用不可。**  
-[品質向上計画](ARTICULATION_3D_QUALITY_PLAN.md) ／ [出典台帳](../sources/CATALOG.md) ／ [国語研の検索表](../sources/ninjal/README.md) ／ [単語の録音](../sources/VOICE.md)
+[品質向上計画](ARTICULATION_3D_QUALITY_PLAN.md) ／ [出典台帳](../sources/CATALOG.md) ／ [国語研の検索表](../sources/ninjal/README.md) ／ [単語の録音](../sources/WORDS.md)
 
 ## 最初に整理したこと
 

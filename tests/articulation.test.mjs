@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {kana,order,asKatakana} from '../site/assets/kana.js';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -205,10 +206,20 @@ test('kana coverage, unique scripts and verifiable example words',async()=>{
   assert.deepEqual([0,1,2,3,4].map(i=>order.filter(id=>kana[id].group===i).length),[46,25,33,3,32]);
   assert.equal(new Set(order.map(id=>asKatakana(kana[id].label))).size,139);
   assert.equal(order.map(id=>kana[id].label).join(''),'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽきゃきゅきょしゃしゅしょちゃちゅちょにゃにゅにょひゃひゅひょみゃみゅみょりゃりゅりょぎゃぎゅぎょじゃじゅじょびゃびゅびょぴゃぴゅぴょっーゔしぇじぇちぇつぁつぇつぉてぃでぃふぁふぃふぇふぉでゅいぇうぃうぇうぉくぁくぃくぇくぉぐぁつぃとぅどぅゔぁゔぃゔぇゔぉてゅふゅゔゅ');
+  const ledger=(await read('../sources/WORDS.md')).toString().split('\n');
+  assert.equal(order.filter(id=>kana[id].recorded).length,101);
   for(const id of order){
     const {label,word,recorded}=kana[id];
     assert.ok(word.includes(label),id);
-    if(recorded)assert.ok((await read('assets/audio/public/'+id+'.mp3')).length>1000,id);
+    const path='assets/audio/public/'+id+'.mp3';
+    const evidence=ledger.filter(s=>s.includes('site/'+path+')'));
+    assert.equal(evidence.length,Number(recorded),id);
+    if(recorded){
+      const bytes=await read(path);
+      assert.ok(bytes.length>1000,id);
+      const sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+      assert.ok(evidence[0].includes(sha),id+' changed recording');
+    }
   }
 });
 const minimum=g=>{

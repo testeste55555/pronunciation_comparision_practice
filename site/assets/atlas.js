@@ -129,7 +129,7 @@ function switchSide(n){
  silence();pause();
  sound=pairs[pair][n];
  // Compare homologous consonants, never a following vowel with a closure.
- phase=twoReleases()&&phase>=.6?.7:.5;
+ phase=twoVowelEnds()&&phase===1?1:twoReleases()&&phase>=.6?.7:.5;
  elapsed=0;setPlayLabel();rebuild();
 }
 $('first').onclick=()=>switchSide(0);
@@ -145,6 +145,7 @@ $('blind').onclick=()=>{silence();blind=!blind;sync()};
 $('guides').onclick=()=>{guides=!guides;sync()};
 $('seal').onclick=()=>seek(.5);
 $('narrow').onclick=()=>seek(.7);
+$('tail').onclick=()=>seek(1);
 $('motion').onchange=()=>{
  silence();pause();flow=$('motion').value==='flow';
  elapsed=0;setPlayLabel();
@@ -152,7 +153,10 @@ $('motion').onchange=()=>{
 function syncPair(){
  $('duo').hidden=$('blind').hidden=!pair;
  $('solo').hidden=$('compare').hidden=!!pair;
- $('stops').hidden=!twoReleases();
+ $('stops').hidden=!twoReleases()&&!twoVowelEnds();
+ $('seal').textContent=twoReleases()?'閉鎖':'子音';
+ $('narrow').hidden=!twoReleases();
+ $('tail').hidden=!twoVowelEnds();
  $('blind').setAttribute('aria-pressed',String(blind));
  $('blind').textContent=blind?'かな表示':'形だけ';
  $('settings').hidden=blind;
@@ -182,6 +186,7 @@ function syncPair(){
 }
 const isVowel=()=>kana[sound].type==='V';
 const affricate=()=>kana[sound].affricate;
+const twoVowelEnds=()=>pair&&pairs[pair].every(id=>!['V','N','L','Q'].includes(kana[id].type));
 const twoReleases=()=>pair&&pairs[pair].every(id=>kana[id].affricate);
 const lips=()=>pair?pairs[pair].every(id=>kana[id].lips||id==='u'):kana[sound].lips;
 const widePair=()=>pair&&pairs[pair].some(id=>kana[id].back||kana[id].lips||['V','h','L'].includes(kana[id].type));
@@ -279,6 +284,7 @@ function sync(){
 function syncPhase(){
  const kana=blind?'':labelOf(sound);
  $('seal').setAttribute('aria-pressed',String(phase===.5));
+ $('tail').setAttribute('aria-pressed',String(phase===1));
  $('narrow').setAttribute('aria-pressed',String(phase===.7));
  $('phase').value=Math.round(phase*100);
  let label='移行中';

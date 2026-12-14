@@ -6,13 +6,15 @@
 
 ## 3Dモデル（監修前）
 
-「くらべる」で同じ向き・倍率のまま切り替えられます。「形だけ」でかなと目印を隠し、「かな表示」で戻します。
+[全139項目の検品・音ごとの資料と模型](docs/KANA_REVIEW.md) ／ [単語録音101件と文字例38件](sources/WORDS.md)
+
+「くらべる」→「2つ選ぶ」で任意の組を作り、同じ向き・倍率のまま切り替えられます。「形だけ」でかなと目印を隠し、「かな表示」で戻します。
 
 [ふ・ま](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#fu-ma) ／ [う・お](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#u-o) ／ [ち・つ](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#chi-tsu) ／ [13音の検品記録・改修前後の画像](docs/ARTICULATION_3D_REVIEW.md)
 
-[3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)と、上部のかなを押して「あ・い・う・え・お」「た・ち・つ・ひ・ま」「し・ふ・ら」の13音を選べます。左右の矢印で前後の音に移れます。初期表示は「切断なし」です。模型の横の「断面」で手前半分を除きます。音や視点を変えても選択は保たれます。「再生」で口の動きを確認できます。右上の「解説・設定」で動きの段階、表示部位、静止模型のGLB保存を選べます。
+[3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)と、上部のかなから基本46字、濁音・半濁音25字、拗音33組、「っ・ー・ゔ」と外来音32組の計139項目を選べます。左右の矢印で前後の音に移れます。初期表示は「切断なし」です。模型の横の「断面」で手前半分を除きます。音や視点を変えても選択は保たれます。「再生」で口の動きを確認できます。右上の「解説・設定」で動きの段階、表示部位、静止模型のGLB保存を選べます。
 
-[参照資料・原図・13音の検索表](sources/README.md) ・ [参照画像・設計・26種類のGLB](docs/ARTICULATION_3D.md) ・ [作業方針](AGENTS.md)
+[参照資料と原図](sources/README.md) ・ [3Dの使い方と設計](docs/ARTICULATION_3D.md) ・ [作業方針](AGENTS.md)
 
 ## 公開URL
 
@@ -47,25 +49,13 @@
 4. 教師画面で比較候補、対象音、提示内容、倍率を選択します。
 5. 緊急時は「即時に無地」を使用します。
 
-## ローカル起動
+## 開発とテスト
 
-```bash
-bash ./scripts/fetch_reference_assets.sh
-cd site
-python -m http.server 8000
-```
-
-## テスト
-
-```bash
-node --test tests/model.test.mjs
-```
-
-GitHub Pagesのワークフローでも、JavaScript構文確認、モデル検証、基準資料のハッシュ照合を実行します。
+[作業方針](AGENTS.md)に従ってGitHub上で開発します。GitHub Pagesのワークフローで、JavaScript構文確認、モデル検証、基準資料のハッシュ照合を実行します。
 
 ## 音声について
 
-3D画面には[単語の録音例13語](sources/VOICE.md)を収録。模型はスロー再生、音声は静止画で原速試聴です。全件、教材としての適否は未監修です。
+3D画面には[単語の録音例101語](sources/WORDS.md)を収録。模型はスロー再生、音声は静止画で原速試聴です。全件、教材としての適否は未監修です。
 
 教師画面で「し」「ふ」「ら」を選び、発音解説と照合しながら候補録音を個別に試聴できます。録音はブラウザーのメモリー内で扱い、更新時に解除します。承認済みの模範音声は未収録です。ブラウザTTSも正確な発音モデルとして採用していません。
 

@@ -39,7 +39,7 @@ function inspect(){
       const group=i=>document.querySelector('button[data-group="'+i+'"]').click();
       const sound=id=>document.querySelector('[data-sound="'+id+'"]');
       for(let i=0;i<5;i++){
-        group(i);
+        group(i);fit(document.querySelector('button[data-group="'+i+'"]'));
         const shown=options.filter(b=>!b.hidden);
         check(shown.length===[46,25,33,3,32][i],'group count '+i);
         for(const b of shown){
@@ -88,8 +88,18 @@ function inspect(){
       check(get('kana').textContent==='キャ','katakana');
       click('compare');click('custom');group(2);sound('kya').click();group(0);sound('ka').click();
       check(get('duo').hidden===false&&get('second').textContent==='カ','custom pair');
+      fit(get('tail'));click('tail');click('second');
+      check(get('phase').value==='100','match final vowel');
+      click('seal');click('first');check(get('phase').value==='50','match initial consonant');
       click('second');click('leave');check(get('kana').textContent==='キャ','return to kana');
       click('currentSound');click('scriptMode');group(0);sound('ra').click();
+      click('compare');click('custom');group(4);sound('che').click();group(2);sound('cho').click();
+      for(const phase of ['tail','narrow','seal']){
+        fit(get(phase));click(phase);click('second');
+        check(get('phase').value===({tail:'100',narrow:'70',seal:'50'})[phase],'paired '+phase);
+        click('first');
+      }
+      click('leave');
       const snap=()=>JSON.stringify(window.atlasState());
       click('plus');get('model').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}));
       for(const key of ['fu-ma','u-o','chi-tsu']){
