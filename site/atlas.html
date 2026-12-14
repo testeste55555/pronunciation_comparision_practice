@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="日本語のかな139項目の調音部位を、回転できる立体と正中断面で確認する教師用試作モデル。">
-<title>口の中をみる ｜ 調音の3Dモデル</title>
-<link rel="stylesheet" href="assets/atlas.css?v=13">
+<title>日本語の調音図鑑 ｜ 五十音・調音点・調音法</title>
+<link rel="stylesheet" href="assets/atlas.css?v=14">
 </head>
 <body>
 <main>
+ <div class="mast">
   <header>
     <div class="leading">
-      <a href="./" aria-label="教師画面に戻る" title="教師画面に戻る"><svg aria-hidden="true" viewBox="0 0 24 24" class="back"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+      <button id="openIndex" aria-haspopup="dialog" aria-controls="soundPicker"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>索引<span id="subset"></span></button>
+      <button id="terms" aria-pressed="true" title="調音点・調音法の表示切替">用語</button>
       <span class="badge">監修前・授業使用不可</span>
     </div>
     <div id="solo" class="sounds" role="group" aria-label="対象音">
@@ -30,8 +32,20 @@
       <button id="fullscreen" title="全画面" aria-label="全画面"><svg aria-hidden="true" viewBox="0 0 24 24" class="expand"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="shrink"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
     </div>
   </header>
+  <div id="summary" role="group" aria-label="模型で示す発音の一例">
+    <div class="symbol"><small id="scope"></small><strong id="symbol"></strong></div>
+    <button id="byPlace" aria-haspopup="dialog"><small>調音点</small><strong></strong></button>
+    <button id="byManner" aria-haspopup="dialog"><small>調音法</small><strong></strong></button>
+    <div id="voicing"><small>声帯振動</small><strong></strong></div>
+  </div>
+ </div>
   <div id="stage">
     <canvas id="model" tabindex="0" aria-label="調音の立体模型。ドラッグまたは矢印キーで回転、プラスとマイナスで拡大縮小、スペースで再生と一時停止"></canvas>
+    <button id="effect" aria-pressed="true" title="動きの模式図を表示・非表示">
+      <span id="effectSite"></span>
+      <canvas id="effectCanvas" width="336" height="136" aria-hidden="true"></canvas>
+      <span id="effectLabel"></span>
+    </button>
     <div class="section-mode" role="group" aria-label="模型の切断">
       <button id="intact" aria-pressed="true">切断なし</button>
       <button id="section" aria-pressed="false">断面</button>
@@ -65,6 +79,9 @@
 </main>
 <dialog id="soundPicker" aria-labelledby="picker-title">
   <div class="row"><h1 id="picker-title">音を選ぶ</h1><button id="closePicker" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+  <div id="axes" role="group" aria-label="索引の選び方">
+    <button data-axis="kana">五十音</button><button data-axis="place">調音点</button><button data-axis="manner">調音法</button>
+  </div>
   <div class="row pickerTools">
     <button id="scriptMode" aria-pressed="false">カタカナ</button>
     <button id="custom" aria-pressed="false">2つ選ぶ</button>
@@ -72,18 +89,25 @@
   <div id="chooseHint" role="status" hidden></div>
   <div id="pairs">
     <button data-pair="fu-ma">ふ・ま</button><button data-pair="u-o">う・お</button><button data-pair="chi-tsu">ち・つ</button>
+    <button data-pair="ha-hi" data-hrow>は・ひ</button><button data-pair="hi-fu" data-hrow>ひ・ふ</button>
   </div>
   <div id="groups" role="group" aria-label="かなの種類">
     <button data-group="0">あ〜ん</button><button data-group="1">が〜ぽ</button><button data-group="2">きゃ〜</button><button data-group="3">っ・ー・ゔ</button><button data-group="4">外来音</button>
   </div>
+  <section id="reverse" hidden>
+    <div id="facets" role="group"></div>
+    <p id="meaning"></p>
+    <div class="row limit"><label><span id="otherName"></span> <select id="otherFacet"></select></label><output id="matches"></output></div>
+  </section>
   <div id="soundGrid"></div>
 </dialog>
 <dialog id="panel" aria-labelledby="panel-title">
   <div class="row"><h1 id="panel-title">解説・設定</h1><button id="dismiss" aria-label="閉じる" title="閉じる"><svg aria-hidden="true" viewBox="0 0 24 24" class="x"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
   <div class="info">
-    <div id="ipa"></div><h2 id="point"></h2><p id="desc"></p><p id="cue"></p>
+    <div id="ipa"></div><p id="classNote"></p><h2 id="point"></h2><p id="desc"></p><p id="cue"></p>
   </div>
   <h2>口の動き</h2>
+  <p class="fine">画面の小図は息や接触を表す模式図です。押すと隠せます。流量や時間は実測値ではありません。</p>
   <div id="phases"><button data-step="0">直前</button><button data-step="50">子音</button><button data-step="70" hidden>摩擦</button><button data-step="100">母音</button></div>
   <p class="fine">どちらも観察用のスロー再生です。「続けて見る」は途中で止まりません。模型をドラッグすると回転し、押すと部位名が出ます。</p>
   <div class="row"><button id="guides" aria-pressed="true">目印あり</button>
@@ -110,6 +134,7 @@
 <li><a href="https://kotobank.jp/word/%E9%9F%B3%E5%A3%B0%E5%AD%A6-41921" target="_blank" rel="noopener noreferrer">日本大百科全書「音声学」</a>　「ま」の両唇の閉鎖と軟口蓋の下降を表現しました。鼻腔は省略しています。</li>
 </ul>
 </details>
+<p class="fine"><a href="https://github.com/testeste55555/pronunciation_comparision_practice/blob/main/sources/PHONETICS.md" target="_blank" rel="noopener noreferrer">分類の根拠と異音</a>　<a href="./teacher.html">従来の2D比較を開く</a></p>
 </dialog>
-<script type="module" src="assets/atlas.js?v=13"></script>
+<script type="module" src="assets/atlas.js?v=14"></script>
 </body></html>

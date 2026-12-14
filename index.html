@@ -2,9 +2,16 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0;url=./site/">
-  <title>発音比較・口腔図アプリ｜教師用</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>日本語の調音図鑑</title>
 </head>
-<body><a href="./site/">教師画面を開く（監修前・授業使用不可）</a></body>
+<body>
+  <a href="./site/atlas.html">日本語の調音図鑑を開く（監修前・授業使用不可）</a>
+  <script>
+    const destination=new URL('./site/atlas.html',location.href);
+    destination.search=location.search;
+    destination.hash=location.hash;
+    location.replace(destination.href);
+  </script>
+</body>
 </html>

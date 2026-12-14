@@ -1,3 +1,4 @@
+import './phonetics.test.mjs';
 import './atlas-browser.test.mjs';
 import './articulation.test.mjs';
 import test from 'node:test';

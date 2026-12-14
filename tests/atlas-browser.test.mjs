@@ -21,6 +21,8 @@ function inspect(){
       check(!get('panel').open&&get('desc').getClientRects().length===0,'notes visible');
       for(const id of ['play','restart','view','speed','repeat','phase','settings','model','prevSound','currentSound','nextSound','intact','section'])fit(get(id));
       check(get('model').getBoundingClientRect().height>innerHeight*.67,'stage too small');
+      for(const id of ['openIndex','terms','byPlace','byManner','effect'])fit(get(id));
+      check(get('byPlace').textContent.includes('両唇')&&get('byManner').textContent.includes('摩擦音'),'fu classification');
       check(get('view').value==='whole','initial camera');
       check(document.querySelector('[data-sound="fu"]').getAttribute('aria-pressed')==='true','sound');
       get('settings').click();check(get('panel').open,'dialog');fit(get('dismiss'));
@@ -64,6 +66,15 @@ function inspect(){
           get('currentSound').click();group(window.meta[id].group);
           check(!b.hidden,'cannot select '+id);b.click();
           const sample=get(window.meta[id].recorded?'hear':'example');
+          const vocal=['V','L'].includes(window.meta[id].type);
+          check(get('effect').hidden===vocal&&get('byPlace').disabled===vocal,'vowel '+id);
+          check(get('symbol').textContent.length>=3,'IPA '+id);
+          check(get('summary').scrollWidth<=get('summary').clientWidth+1,'summary '+id);
+          if(!vocal){
+            fit(get('effect'));
+            const data=get('effectCanvas').getContext('2d').getImageData(0,0,336,136).data;
+            check(data.some((x,i)=>i%4===3&&x!==0),'missing diagram '+id);
+          }
           check(!sample.hidden&&sample.querySelector('b').textContent===b.textContent,'example '+id);
           check(get('hear').hidden!==window.meta[id].recorded,'recording '+id);
           check(get('kana').scrollWidth<=get('kana').clientWidth+1,'clipped header '+id);
@@ -79,6 +90,27 @@ function inspect(){
         }
       }
       const click=id=>get(id).click();
+      if(batch===0){
+        const axis=key=>document.querySelector('[data-axis="'+key+'"]').click();
+        const facet=name=>document.querySelector('[data-value="'+name+'"]').click();
+        const ids=()=>options.filter(b=>!b.hidden).map(b=>b.dataset.sound).join();
+        click('openIndex');axis('place');facet('声門');
+        check(ids()==='ha,he,ho','glottal group');
+        sound('ha').click();check(get('effect').dataset.mode==='glottis','glottis diagram');
+        click('nextSound');check(get('kana').textContent==='へ','filtered navigation');
+        click('byManner');facet('摩擦音');
+        get('otherFacet').value='硬口蓋';get('otherFacet').dispatchEvent(new Event('change'));
+        check(ids()==='hi,hya,hyu,hyo','intersect');
+        sound('hi').click();check(get('effect').dataset.mode==='摩擦音','oral diagram');
+        click('effect');check(get('effectCanvas').hidden,'effect off');click('effect');
+        click('terms');check(get('summary').hidden,'terms off');click('terms');
+        click('byPlace');facet('両唇');check(!sound('fu').hidden&&sound('hi').hidden,'labials');
+        sound('fu').click();check(get('effect').dataset.mode==='lips','lip diagram');
+        click('compare');document.querySelector('[data-pair="hi-fu"]').click();click('blind');
+        check(get('effect').hidden&&get('summary').hidden,'blind mode leaked');
+        click('leave');click('openIndex');group(0);sound('a').click();
+        check(get('byPlace').textContent.includes('舌の位置')&&get('subset').textContent==='','reset to kana');
+      }
       if(batch<3){await report('passed');return}
       click('currentSound');group(4);sound('fo').click();
       check(get('kana').textContent==='フォ'&&get('example').textContent.includes('フォークリフト'),'loan word');
@@ -151,7 +183,7 @@ test('atlas controls and stage fit a projector and phone', {timeout:420000},asyn
   const chrome='/usr/bin/google-chrome';
   try{await access(chrome)}catch{return t.skip('Chrome unavailable')}
   const files=new Map();
-  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js','assets/kana.js']){
+  for(const path of ['atlas.html','assets/atlas.css','assets/atlas.js','assets/motion.js','assets/articulation.js','assets/kana.js','assets/gesture.js','assets/phonetics.js']){
     let body=await readFile(new URL('../site/'+path,import.meta.url),'utf8');
     if(path==='assets/atlas.js')body+=`
       window.meta=kana;

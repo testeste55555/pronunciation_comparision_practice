@@ -2,143 +2,16 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="教師提示用・発音比較口腔図アプリ 構造試作版">
-  <title>発音比較・口腔図アプリ｜教師用</title>
-  <link rel="stylesheet" href="assets/styles.css">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>日本語の調音図鑑</title>
 </head>
 <body>
-  <div class="teacher-app">
-    <div class="prototype-banner">UI・構造確認用仮モデル｜音声学的監修前・授業使用不可</div>
-    <header class="teacher-header">
-      <div>
-        <h1>発音比較・口腔図アプリ</h1>
-        <div class="version" id="versionLabel">教師用操作画面</div>
-      </div>
-      <div class="header-actions">
-        <a id="openAtlas" class="primary-button" style="text-decoration:none" href="atlas.html" target="_blank" rel="noopener noreferrer">3Dで見る ↗</a>
-        <button type="button" class="secondary-button" id="openLearnerButton">学習者画面を開く</button>
-        <button type="button" class="secondary-button lock-button" id="lockButton">投影をロック</button>
-        <button type="button" class="danger-button" id="blankButton">即時に無地</button>
-      </div>
-    </header>
-
-    <main class="teacher-main">
-      <section class="panel left-column" aria-labelledby="settingsTitle">
-        <h2 class="panel-title" id="settingsTitle">比較設定</h2>
-        <div class="panel-body">
-          <div class="field">
-            <label for="profileSelect">比較候補プロファイル</label>
-            <select id="profileSelect"></select>
-          </div>
-
-          <div class="field">
-            <span class="field-label">対象音</span>
-            <div class="sound-tabs" id="soundTabs"></div>
-          </div>
-
-          <div class="field">
-            <span class="field-label">再生速度</span>
-            <div class="speed-tabs" id="speedTabs"></div>
-          </div>
-
-          <div class="notice is-critical" id="profileWarning"></div>
-
-          <div class="info-section">
-            <h3>日本語モデル</h3>
-            <dl class="info-grid" id="japaneseInfo"></dl>
-          </div>
-
-          <div class="info-section">
-            <h3>比較候補モデル</h3>
-            <dl class="info-grid" id="candidateInfo"></dl>
-          </div>
-
-          <div class="info-section">
-            <h3>教師向け指導ポイント</h3>
-            <ul id="coachingList"></ul>
-          </div>
-
-          <div class="status-row">
-            <span class="badge warning" id="statusBadge"></span>
-            <span class="badge" id="confidenceBadge"></span>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel stage-panel" aria-labelledby="stageTitle">
-        <h2 class="panel-title" id="stageTitle">教師用確認図</h2>
-        <div class="teacher-stage">
-          <div class="mouth-stage" id="teacherMouth"></div>
-        </div>
-        <div class="teacher-controls">
-          <div class="scene-grid" id="sceneGrid"></div>
-        </div>
-      </section>
-
-      <div class="right-column">
-        <section class="panel" aria-labelledby="previewTitle">
-          <h2 class="panel-title" id="previewTitle">学習者画面プレビュー</h2>
-          <div class="panel-body">
-            <div class="preview-wrap">
-              <iframe class="preview-frame" id="previewFrame" src="learner.html?preview=1" title="学習者画面プレビュー"></iframe>
-            </div>
-            <div class="preview-status" id="previewStatus">表示：無地</div>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="soundReviewTitle">
-          <h2 class="panel-title" id="soundReviewTitle">日本語の音声確認（教師用）</h2>
-          <div class="panel-body audio-review">
-            <strong id="reviewSound"></strong>
-            <p id="reviewPoint"></p>
-            <a id="tufs" target="_blank" rel="noopener noreferrer">東京外国語大学の発音解説 ↗</a>
-            <a href="https://a1.marugotoweb.jp/ja/hiragana.php" target="_blank" rel="noopener noreferrer" id="kanaReference">国際交流基金のひらがな表 ↗</a>
-            <label for="trialAudio">候補音声を選ぶ（許諾済みの録音のみ）</label>
-            <input type="file" id="trialAudio" accept=".wav,.mp3,.m4a,.ogg,.webm">
-            <audio id="reviewPlayer" controls hidden preload="metadata" aria-label="候補音声の試聴"></audio>
-            <div id="reviewMessage" role="status"></div>
-            <button type="button" id="clearTrial" hidden>この音の録音を外す</button>
-            <small>音ごとにこのページでのみ試聴できます。録音は送信・保存しません。未監修のため投影画面には同期しません。</small>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="referenceTitle">
-          <h2 class="panel-title" id="referenceTitle">基準資料（教師確認用）</h2>
-          <div class="panel-body">
-            <figure class="reference-figure">
-              <img src="assets/reference/neutral.svg" alt="音声学教育用の中立口腔矢状断図">
-              <figcaption>CC0公開資料をデプロイ時に固定版で取得。現行アニメーションの正確性を保証するものではなく、形状校正の参照に限定します。</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="safetyTitle">
-          <h2 class="panel-title" id="safetyTitle">投影・データ安全</h2>
-          <div class="panel-body">
-            <div class="notice">
-              教師用情報は同期データに含めません。学習者画面には文字、IPA、専門用語、言語名、操作部品を表示しません。
-            </div>
-            <div class="info-section">
-              <h3>現在の実装状態</h3>
-              <ul>
-                <li>舌：6制御点による連続変形へ移行</li>
-                <li>速度：舌・唇・息・声帯・模倣待機を同期</li>
-                <li>母語モデル：比較仮説としてのみ使用</li>
-                <li>音声：候補の試聴のみ。模範音は未承認</li>
-                <li>自動採点：未実装</li>
-              </ul>
-            </div>
-            <div class="info-section">
-              <h3>構造試作モデルについて</h3>
-              <div class="notice is-critical" id="modelNote"></div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <script type="module" src="assets/teacher.js"></script>
+  <a href="./atlas.html">日本語の調音図鑑を開く（監修前・授業使用不可）</a>
+  <script>
+    const destination=new URL('./atlas.html',location.href);
+    destination.search=location.search;
+    destination.hash=location.hash;
+    location.replace(destination.href);
+  </script>
 </body>
 </html>

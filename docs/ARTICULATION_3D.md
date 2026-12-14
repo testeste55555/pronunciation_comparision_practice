@@ -1,6 +1,6 @@
 # 日本語の調音モデル（教師による検討用）
 
-[教師画面](https://testeste55555.github.io/pronunciation_comparision_practice/)から「3Dで見る」を選択してください。
+[トップページ](https://testeste55555.github.io/pronunciation_comparision_practice/)から3D模型が直接開きます。[索引・調音法ごとの模式図と参照資料](../sources/PHONETICS.md)を確認できます。
 
 [3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)と、上部のかなから基本46字、濁音・半濁音25字、拗音33組、「っ・ー・ゔ」と外来音32組の計139項目を選べます。左右の矢印で前後の音に移れます。初期表示は「切断なし」です。模型の横の「断面」で手前半分を除きます。音や視点を変えても選択は保たれます。
 

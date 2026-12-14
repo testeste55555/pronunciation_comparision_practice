@@ -4,7 +4,11 @@
 
 > **現在はUI・構造確認用仮モデルです。音声学的監修前のため授業には使用できません。**
 
-## 3Dモデル（監修前）
+## 日本語の調音図鑑（監修前）
+
+[3Dモデルを開く](https://testeste55555.github.io/pronunciation_comparision_practice/)　｜　[用語を隠して開く](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html?mode=simple)　｜　[従来の2D比較](https://testeste55555.github.io/pronunciation_comparision_practice/teacher.html)
+
+トップページから直接3D模型を開けます。「索引」で五十音・調音点・調音法を選択します。調音点と調音法は組み合わせて絞り込めます。「用語」で分類の表示、小図で調音法の効果を切り替えます。[使い方・分類と例外](sources/PHONETICS.md)
 
 [全139項目の検品・音ごとの資料と模型](docs/KANA_REVIEW.md) ／ [単語録音101件と文字例38件](sources/WORDS.md)
 
@@ -41,9 +45,9 @@
 
 これは真正性の完成ではなく、**真正な資料と監修値へ差し替えられる構造への移行**です。
 
-## 使い方
+## 従来の2D比較の使い方
 
-1. 教師用画面を開きます。
+1. [2D教師画面](https://testeste55555.github.io/pronunciation_comparision_practice/teacher.html)を開きます。
 2. 「学習者画面を開く」を押します。
 3. 学習者画面をプロジェクターまたは外部ディスプレイへ移動します。
 4. 教師画面で比較候補、対象音、提示内容、倍率を選択します。

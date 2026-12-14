@@ -1,0 +1,62 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {order,kana} from '../site/assets/kana.js';
+import {places,manners,related,phonetics} from '../site/assets/phonetics.js';
+import {cueFor} from '../site/assets/gesture.js';
+
+test('all 139 illustrations have a consistent index or a vowel description',()=>{
+  assert.equal(order.length,139);
+  const ids=related();
+  assert.equal(ids.length,132);
+  for(const id of order){
+    const p=phonetics[id],k=kana[id];
+    assert.ok(p.ipa&&p.scope,id);
+    if(['V','L'].includes(k.type)){
+      assert.ok(!p.place&&!p.manner&&p.height&&p.position&&p.lips,id);
+      assert.ok(!ids.includes(id));
+      continue;
+    }
+    assert.ok(places[p.place]&&manners[p.manner]&&p.voice,id);
+    assert.ok(related(p.place).includes(id)&&related('',p.manner).includes(id));
+    assert.ok(related(p.place,p.manner).includes(id));
+    assert.equal(k.nasal,p.manner==='鼻音',id);
+    assert.equal(k.affricate,p.manner==='破擦音',id);
+    for(let i=0;i<=100;i++){
+      const cue=cueFor(k,p,i/100);
+      assert.ok(cue.label&&cue.site&&cue.gap>=0&&cue.stream>=0&&cue.stream<=1,id);
+    }
+  }
+  assert.deepEqual(related('声門'),['ha','he','ho']);
+  assert.deepEqual(related('硬口蓋','摩擦音'),['hi','hya','hyu','hyo']);
+  assert.deepEqual(related('両唇','摩擦音'),['fu','fa','fi','fe','fo','fyu']);
+  assert.equal(phonetics.n.ipa,'[ŋ]');
+  assert.equal(phonetics.q.scope,'きって');
+  assert.equal(phonetics.long.ipa,'[iː]');
+  assert.equal(phonetics.kya.modifier,'口蓋化');
+  assert.equal(phonetics.ka.voice,'無声');
+  assert.equal(phonetics.ga.voice,'有声');
+});
+test('manner diagrams distinguish constriction, release, nasal passage and tap',()=>{
+  const cue=(id,t=.5)=>cueFor(kana[id],phonetics[id],t);
+  assert.equal(new Set(['ha','hi','fu'].map(id=>cue(id).mode)).size,3);
+  assert.equal(cue('ta').gap,0);
+  assert.equal(cue('ta').burst,0);
+  assert.ok(cue('ta',.63).burst>.9);
+  assert.equal(cue('chi').stream,0);
+  assert.ok(cue('chi',.7).stream>.9);
+  assert.ok(cue('ma').stream>0&&cue('ma').gap===0);
+  assert.ok(cue('ya').gap>cue('shi').gap);
+  assert.ok(cue('ra',.38).gap>0&&cue('ra').gap===0);
+  assert.equal(cue('q',.7).gap,0);
+});
+test('both Pages layouts start in 3D and retain the old teacher screen',async()=>{
+  const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+  for(const file of ['index.html','site/index.html']){
+    const page=await read(file);
+    assert.match(page,/atlas\.html/);
+    assert.match(page,/destination.hash=location.hash/);
+  }
+  assert.match(await read('site/teacher.html'),/openLearnerButton/);
+  assert.match(await read('site/atlas.html'),/teacher\.html/);
+});
