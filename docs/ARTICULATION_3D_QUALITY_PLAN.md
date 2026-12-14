@@ -1,5 +1,7 @@
 # 発音比較・口腔図 ｜ 3Dモデルの品質向上計画
 
+**2026年12月14日追記**　[実装と検品結果、改修前後の画像、教師用の確認表](ARTICULATION_3D_REVIEW.md)。以下は改修前の計画として保存。専門家の監修・教室での試行は未実施。
+
 2026年12月13日　｜　対象 [公開版の13音](https://testeste55555.github.io/pronunciation_comparision_practice/atlas.html#a)　｜　調査時点 [2a354cc](https://github.com/testeste55555/pronunciation_comparision_practice/tree/2a354cc3f9883ac6fed31354b864e136db26ed73)
 
 > **次の改修では、同じ角度・同じ大きさで二つの音を交互に見せる機能を優先する。**  
@@ -19,7 +21,7 @@
 
 **見落としやすい点**　「切断なし」は、左右の歯列や舌を残した口腔模型。鏡に映る人の口元とは違う。「全体」のまま「う」から「お」に変えると、表示範囲を決める値も132から118に変わる。同じ画面サイズ・倍率なら投影の縮尺は約12%大きくなり、向きも変化する。唇の丸めだけを見せるには、口元を固定した正面表示が適している。
 
-実装根拠　[音別の拡大対象](../site/assets/atlas.js#L25-L28) ／ [視点・倍率・表示部位の再設定](../site/assets/atlas.js#L86-L109) ／ [投影式](../site/assets/articulation.js#L221-L230) ／ [再生時間](../site/assets/motion.js#L1-L24)
+実装根拠　[音別の拡大対象](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/atlas.js#L25-L28) ／ [視点・倍率・表示部位の再設定](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/atlas.js#L86-L109) ／ [投影式](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/articulation.js#L221-L230) ／ [再生時間](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/motion.js#L1-L24)
 
 ## 2. 改修の優先順位
 
@@ -117,11 +119,11 @@
 
 既存の[模型テスト](../tests/articulation.test.mjs)は13音 × 2表示 × 5時点の形状、26点のGLB、唇の開閉などを検査する。[ブラウザテスト](../tests/atlas-browser.test.mjs)は1280×720と390×844で選択・切り替えなどを確認する。次の項目を追加する。
 
-- [ ] 「ち・つ」の摩擦時点（70%）を、既存の個別のすきま検査に加え、面・法線・辺の検査にも含める。切断なし・断面、再生中・静止時の双方を調べる。
-- [ ] 2音を5往復し、固定した上あごの基準点の画面上のずれが1 CSSピクセル以内か測る。回転と拡大後も同じ条件で確認する。
-- [ ] 「ふ・ま」は正面拡大で補助色を切り、再生中の低解像度と静止時の高解像度で、中央の開閉が逆転しないことを描画結果から確認する。
-- [ ] 断面の「ち・つ」で舌と歯の重なりを確認する。意図した舌と口蓋の接触と、意図しない貫通を別に記録する。
-- [ ] 既存の2画面サイズに、教室の投影機が4対3の場合は1024×768を追加する。模型領域は現行テストの基準である画面高の67%超を維持する。
+- [x] 「ち・つ」の摩擦時点（70%）を、既存の個別のすきま検査に加え、面・法線・辺の検査にも含める。切断なし・断面、再生中・静止時の双方を調べる。
+- [x] 2音を5往復し、固定した上あごの基準点の画面上のずれが1 CSSピクセル以内か測る。回転と拡大後も同じ条件で確認する。
+- [x] 「ふ・ま」は正面拡大で補助色を切り、再生中の低解像度と静止時の高解像度で、中央の開閉が逆転しないことを描画結果から確認する。
+- [x] 断面の「ち・つ」で舌と歯の重なりを確認する。意図した舌と口蓋の接触と、意図しない貫通を別に記録する。
+- [x] 既存の2画面サイズに、教室の投影機が4対3の場合は1024×768を追加する。模型領域は現行テストの基準である画面高の67%超を維持する。
 
 ### 監修と投影確認
 
@@ -150,7 +152,7 @@
 
 - **画面**　3組の交互表示、構図の固定、唇の正面拡大。通常の13音選択と断面切り替えは維持する。
 - **検証資料**　同一条件の変更前後の画像、投影時の確認表、操作回数の記録。未確認欄は空欄にせず「未確認」と記す。
-- **実装箇所**　[atlas.js](../site/assets/atlas.js)で音の選択とカメラ設定を分離する。[atlas.html](../site/atlas.html)と[atlas.css](../site/assets/atlas.css)で音の選択欄を切り替える。まず現行の形状で見え方を検証し、必要な修正だけを[articulation.js](../site/assets/articulation.js)に加える。
+- **実装箇所**　[atlas.js](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/atlas.js)で音の選択とカメラ設定を分離する。[atlas.html](../site/atlas.html)と[atlas.css](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/atlas.css)で音の選択欄を切り替える。まず現行の形状で見え方を検証し、必要な修正だけを[articulation.js](https://github.com/testeste55555/pronunciation_comparision_practice/blob/89dd9fdd7cee75b5e69a4a662faffdc086aa64ed/site/assets/articulation.js)に加える。
 - **次工程へ進む判断**　3組とも構図がずれず、教師が最後列から補助色なしで開閉や接触位置を確認できたら、連続再生と音声の試作へ進む。失敗した組は、構図・照明・形状の順に一つずつ変えて原因を切り分ける。
 
 ## 参照資料
