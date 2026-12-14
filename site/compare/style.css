@@ -25,7 +25,7 @@ button[aria-pressed=true],#play{background:var(--mint);color:#092931;border-colo
 #basis{color:var(--sand);font-size:14px;background:#302c2c;border-color:#735b41;min-height:36px}
 .views{margin-left:auto}.views button{min-height:32px;font-size:14px}
 .stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:0}
-.pane{--accent:var(--sand);position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:21px;background:radial-gradient(ellipse at center,#2c465a,#142738 78%);border:1px solid #395267;overflow:hidden}
+.pane{--accent:var(--sand);position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;border-radius:21px;background:radial-gradient(ellipse at center,#2c465a,#142738 78%);border:1px solid #395267;overflow:hidden}
 .jp{--accent:var(--mint)}
 .panel-title{padding:10px 12px 0;justify-content:center;gap:12px;color:var(--accent);line-height:1.25}
 .panel-title small{font-size:14px;font-weight:600}
@@ -77,7 +77,7 @@ dialog p,li{line-height:1.7;margin:8px 0;color:#d7e4ed}
  h1{font-size:16px;gap:4px}h1 svg{width:24px}
  header{gap:5px}#details{font-size:12px;padding:4px 7px;min-height:36px}
  .choose{gap:6px;padding-block:5px;flex-wrap:wrap}
- #targets{flex-basis:100%;gap:4px}#targets button{flex:1 0 14%;font-size:17px;min-height:37px;padding:3px}
+ #targets{flex-basis:100%;gap:4px}#targets button{flex:1 0 17%;font-size:17px;min-height:37px;padding:3px}
  #targets button small{display:block;font-size:11px;padding:0}
  :is(#hear,#otherWord){font-size:13px;min-height:30px;padding:3px 9px}
  #otherWord,#otherWord[hidden]+#hear{margin-left:auto}
@@ -91,3 +91,14 @@ dialog p,li{line-height:1.7;margin:8px 0;color:#d7e4ed}
  .tools,.playback{gap:2px}
 }
 @media(max-width:365px){#start{display:none}#languages button{padding-inline:6px}#tip{font-size:13px}}
+
+.pane>canvas{grid-row:3}
+.pane>p{grid-row:4}
+.event{grid-row:2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;color:#ffdb88;font-weight:650;min-height:29px}
+.event canvas,#eventKey canvas{width:38px;height:22px;cursor:default;touch-action:auto;vertical-align:middle}
+#eventKey canvas{margin-right:8px}
+.event:is([data-event=vowel],[data-event=before],[data-event=transition]){color:#c1d5e3}
+@media(max-width:600px){
+ .event{font-size:14px;min-height:25px}
+ #targets:has(button:nth-child(7):last-child) button{flex-basis:12%;min-width:36px}
+}

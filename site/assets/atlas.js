@@ -1,5 +1,5 @@
 import {phonetics,places,manners,related} from './phonetics.js?v=14';
-import {cueFor,drawCue} from './gesture.js?v=14';
+import {cueFor,drawCue,drawSymbol,symbols} from './gesture.js?v=16';
 import {kana,order,asKatakana} from './kana.js?v=12';
 import {anatomy,projection,raster,palette,glb,lipGuide} from './articulation.js?v=12';
 import {end,flowEnd,phaseAt,timeAt,nextTime,visibleParts} from './motion.js?v=12';
@@ -387,17 +387,50 @@ function sync(){
 }
 const cueCanvas=$('effectCanvas').getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function currentCue(){return cueFor(kana[sound],phonetics[sound],phase)}
+for(const [i,id] of ['cueFirst','cueNext'].entries()){
+ $(id).onclick=()=>seek(currentCue().stops[i][0]);
+}
+$('cueHelp').onclick=()=>{
+ pause();silence();
+ const state=currentCue(),p=phonetics[sound];
+ $('keySound').textContent=labelOf(sound)+'　'+p.manner+'　'+manners[p.manner];
+ $('keyList').replaceChildren();
+ const events=state.stops.map(([t])=>cueFor(kana[sound],p,t).event);
+ for(const event of new Set([...events,'air','friction','seal','burst','nose','tap','smooth'])){
+   const [name,mark,desc]=symbols[event];
+   const row=document.createElement('div'),icon=document.createElement('canvas');
+   icon.width=144;icon.height=78;icon.setAttribute('aria-hidden','true');
+   const title=document.createElement('strong'),note=document.createElement('p');
+   title.textContent=mark+' ＝ '+name;note.textContent=desc;
+   row.classList.toggle('relevant',events.includes(event));
+   row.append(icon,title,note);$('keyList').append(row);
+   drawSymbol(icon,event);
+ }
+ $('cueKey').showModal();
+};
+$('keyClose').onclick=()=>$('cueKey').close();
 function refreshEffect(){
  const p=phonetics[sound],button=$('effect');
- button.hidden=blind||!p.manner;
+ $('cueBox').hidden=button.hidden=blind||!p.manner;
  if(button.hidden)return;
  button.setAttribute('aria-pressed',String(effects));
- $('effectCanvas').hidden=$('effectSite').hidden=!effects;
+ $('cueTools').hidden=$('effectCanvas').hidden=$('effectSite').hidden=!effects;
  if(!effects){$('effectLabel').textContent='効果を表示';return}
- const state=cueFor(kana[sound],p,phase);
- button.dataset.mode=state.mode;
- $('effectSite').textContent=state.site+' · 模式図';
- $('effectLabel').textContent=state.label;
+ const state=currentCue();
+ button.dataset.mode=state.mode;button.dataset.event=state.event;
+ if($('effectSite').textContent!==state.site)$('effectSite').textContent=state.site;
+ if($('effectLabel').textContent!==state.label)$('effectLabel').textContent=state.label;
+ for(const [i,id] of ['cueFirst','cueNext'].entries()){
+   const b=$(id),step=state.stops[i];
+   b.hidden=!step;
+   if(!step)continue;
+   const [at,name]=step;
+   const text=state.stops.length===1?name+'を見る':name;
+   if(b.textContent!==text)b.textContent=text;
+   b.title=name+'の位置で止める';
+   b.setAttribute('aria-pressed',String(Math.abs(phase-at)<.00001));
+ }
  drawCue(cueCanvas,state,reduced.matches?0:elapsed);
 }
 function syncPhase(){
@@ -613,7 +646,7 @@ $('view').onchange=e=>preset(e.target.value);
 const panel=$('panel');
 $('settings').onclick=()=>{pause();silence();panel.showModal()};
 $('dismiss').onclick=()=>panel.close();
-for(const dialog of [panel,picker])dialog.addEventListener('click',event=>{
+for(const dialog of [panel,picker,$('cueKey')])dialog.addEventListener('click',event=>{
  if(event.target!==dialog)return;
  const b=dialog.getBoundingClientRect();
  if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close();

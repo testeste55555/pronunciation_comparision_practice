@@ -207,7 +207,7 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
 @media(max-width:365px){#groups{gap:2px}#groups button{padding-inline:1px}}
 
 /* Keep the model independent of the optional terminology strip. */
-.leading button,#axes,#facets button,#otherFacet,#effect{border:1px solid var(--line);background:var(--glass)}
+.leading button,#axes,#facets button,#otherFacet{border:1px solid var(--line);background:var(--glass)}
 .leading button{font-size:15px;white-space:nowrap}
 #openIndex svg{width:18px;color:var(--mint)}
 #terms[aria-pressed=true]{border-color:#6cc9bc;color:var(--mint)}
@@ -237,12 +237,53 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
 #soundGrid button[data-ipa]:after{content:attr(data-ipa);font-size:15px;font-weight:450;line-height:1.15}
 #soundGrid[data-group="0"] button[data-sound=yu]{grid-column:-4 / -3}
 #soundGrid[data-group="0"] button:is([data-sound=yo],[data-sound=wo]){grid-column:-2 / -1}
-#effect{position:absolute;top:12px;right:0;flex-direction:column;gap:0;padding:7px;width:clamp(148px,15vw,205px);border-radius:15px;color:inherit;box-shadow:0 4px 22px #0002}
-#effect[aria-pressed=true]{background:#112437ee}
-#effect[aria-pressed=false]{width:auto;min-height:38px}
-#effect:hover,.leading button:hover,#facets button:hover{border-color:#8adecd}
-#effectSite{font-size:13px;color:#c3d7e3;font-weight:500}
-#effectLabel{font-size:16px;color:var(--mint)}
+
+
+#cueBox:hover,.leading button:hover,#facets button:hover{border-color:#8adecd}
+#cueBox{position:absolute;top:10px;right:0;width:clamp(190px,17vw,254px);border:1px solid #456074;border-radius:16px;background:#102234f5;box-shadow:0 6px 26px #04101d36;overflow:hidden}
+#cueBox:has(#effect[aria-pressed=false]){width:auto}
+#cueBox button:focus-visible{outline-offset:-3px}
+#cueBox #effect{width:100%;flex-direction:column;gap:1px;padding:7px 9px;color:inherit;background:transparent}
+#cueBox #effect:hover{background:#ffffff0b}
+#effectSite{font-size:clamp(14px,1.25vw,19px);color:#ecf7ff;font-weight:600}
+#effectLabel{font-size:clamp(16px,1.4vw,20px);line-height:1.35;color:#ffda84}
+#effect:is([data-event=nose],[data-event=smooth]) #effectLabel{color:#81ebff}
+#effect:is([data-event=before],[data-event=vowel],[data-event=transition],[aria-pressed=false]) #effectLabel{color:var(--dim)}
+#cueTools:not([hidden]){display:flex;gap:3px;border-top:1px solid var(--line);padding:4px}
+#cueTools button{flex:1;min-width:0;min-height:36px;padding:3px 2px;font-size:15px;border-radius:9px;white-space:nowrap}
+#cueTools #cueHelp{flex:0 0 3.1em;border:1px solid #49667c;color:#d7ecff}
+#cueKey{margin:auto;width:min(500px,95vw)}
+#keySound{color:#aff5e9;font-weight:600;line-height:1.6;margin-bottom:10px}
+#keyList>div{display:grid;grid-template-columns:48px 1fr;column-gap:12px;padding:9px 8px;border-top:1px solid #31485b}
+#keyList .relevant{background:#244354;border-radius:10px;border-color:transparent}
+#keyList canvas{grid-row:1/3;align-self:center;width:48px;height:26px;position:static;cursor:default;touch-action:auto}
+#keyList p{font-size:14px;color:#d5e2ed;line-height:1.5}
+@media(max-height:930px) and (min-width:571px){
+ .tools{top:auto;bottom:9px;transform:none;flex-direction:row}
+}
+@media(max-width:940px),(max-height:650px){
+ #cueBox{width:166px;top:6px}
+ #cueBox #effect{padding:4px}
+ #effectSite,#cueTools button{font-size:13px}
+ #effectLabel{font-size:14px}
+ #cueTools button{min-height:32px}
+}
+@media(max-width:770px),(max-height:550px){
+ #cueBox{width:148px}
+ #effectSite,#cueTools button{font-size:12px}
+ #effectLabel{font-size:13px}
+ #cueTools{padding:2px;gap:1px}
+}
+@media(max-width:570px){
+ #cueBox{left:0;right:auto;top:26px;width:142px}
+ #effectLabel{font-size:13px}
+}
+@media(max-height:480px) and (min-width:571px){
+ #cueBox{top:2px;width:136px}
+ #cueBox #effectCanvas{width:100px}
+ #cueBox #effect{padding:2px}
+ #cueTools button{min-height:28px}
+}
 #effectCanvas{width:100%;height:auto;aspect-ratio:168/68;position:static;cursor:inherit;pointer-events:none}
 @media(max-width:940px){
  .badge{font-size:11px;width:6em;white-space:normal}
@@ -257,9 +298,9 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  #summary button:not(:disabled):after{position:absolute;right:4px;bottom:4px}
  #summary strong{font-size:17px}
  #summary small{font-size:11px}
- #effect{top:6px;width:132px;padding:4px}
- #effectSite{font-size:11px}
- #effectLabel{font-size:14px}
+
+
+
  .leading button{padding:4px;min-width:39px;font-size:13px;gap:2px;flex-direction:column}
  .actions button{padding:5px}
 }
@@ -274,7 +315,7 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  .mast{position:relative}
  #compare,#blind{position:static;font-size:13px}
  .badge{top:calc(100% + 8px);left:2px;width:auto;font-size:10px}
- #effect{left:0;right:auto;top:28px;width:125px}
+
  #summary{width:100%;justify-content:space-evenly;margin-top:4px}
  #summary>*{padding-inline:3px}
  #summary button{padding-right:13px}
@@ -301,9 +342,9 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  #summary{margin-top:1px}
  #summary>*,#summary button{padding-block:1px;min-height:30px}
  #summary strong,#summary .symbol strong{font-size:15px}
- #effect{top:2px;width:120px;padding:2px}
- #effectSite{font-size:11px}
- #effectLabel{font-size:12px}
+
+
+
  .tools{top:auto;bottom:6px;transform:none;flex-direction:row}
 }
 

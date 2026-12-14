@@ -1,3 +1,4 @@
+import {cueFor,drawSymbol,symbols} from '../assets/gesture.js?v=16';
 import {profiles,references,levels,resolve,steps} from './cases.js?v=1';
 import {kana} from '../assets/kana.js?v=12';
 import {phonetics} from '../assets/phonetics.js?v=14';
@@ -62,6 +63,20 @@ function labels(){
  $('note').textContent=item.note;
  $('region').textContent=profile.region;
  $('explain').textContent=leftIPA+' '+leftFeature+' → '+rightIPA+' '+rightFeature+'。'+item.cue;
+ $('eventKey').replaceChildren();
+ const events=new Set();
+ for(const [id,variant] of [[item.other,item.variant],[item.target,'']]){
+   if(item.level==='perception')break;
+   const cue=t=>cueFor(kana[id],phonetics[id],t,variant);
+   for(const [t] of cue(.5).stops)events.add(cue(t).event);
+ }
+ $('eventKey').hidden=$('eventKey').previousElementSibling.hidden=$('eventKey').nextElementSibling.hidden=!events.size;
+ for(const event of events){
+   const [name,mark,desc]=symbols[event],p=document.createElement('p');
+   const icon=document.createElement('canvas');
+   icon.width=144;icon.height=78;icon.setAttribute('aria-hidden','true');drawSymbol(icon,event);
+   p.append(icon,mark+' ＝ '+name+'。'+desc);$('eventKey').append(p);
+ }
  $('sources').replaceChildren();
  for(const ref of [...item.refs,'JP']){
    const [text,url]=references[ref],li=document.createElement('li'),a=document.createElement('a');
@@ -129,7 +144,21 @@ function draw(canvas,id,variant,quick,w,h,cam){
  ctx.setLineDash([6,4]);ctx.strokeStyle=canvas===$('left')?'#ffca89':'#76ffed';ctx.lineWidth=2.6;ctx.stroke();
  ctx.setLineDash([]);
 }
+function showEvent(side,id,variant){
+ const holder=$(side+'Event');
+ holder.hidden=simple||!marks||item.level==='perception';
+ if(holder.hidden)return;
+ const state=cueFor(kana[id],phonetics[id],phase,variant);
+ if(holder.dataset.event===state.event)return;
+ holder.dataset.event=state.event;
+ const icon=holder.querySelector('canvas');
+ icon.hidden=!symbols[state.event][1];
+ if(!icon.hidden)drawSymbol(icon,state.event);
+ holder.querySelector('span').textContent=state.name;
+}
 function paint(){
+ showEvent('left',item.other,item.variant);
+ showEvent('right',item.target,'');
  dirty=false;
  const boxes=canvases.map(c=>c.getBoundingClientRect());
  const width=Math.min(...boxes.map(b=>b.width)),height=Math.min(...boxes.map(b=>b.height));

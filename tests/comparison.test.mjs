@@ -64,6 +64,14 @@ function inspect(){
           get('targets').querySelector('[data-key="'+key+'"]').click();
           check(location.hash==='#'+lang.dataset.id+'/'+key,'link '+key);
           draw();
+          const perception=get('basis').textContent.startsWith('聞き取り');
+          check(get('leftEvent').hidden===perception&&get('rightEvent').hidden===perception,'vowel cues '+key);
+          if(key==='tsu-su'){
+            check(get('leftEvent').dataset.event==='friction'&&get('rightEvent').dataset.event==='seal','contrast');
+            get('stages').children[2].click();draw();
+            check(get('rightEvent').dataset.event==='friction','release');
+            get('stages').children[1].click();draw();
+          }
           const a=pixels(left),b=pixels(right);
           check(a.length===b.length&&a.some((v,i)=>v!==b[i])&&a.some(v=>v)&&b.some(v=>v),'render '+key);
           check(Math.abs(left.clientHeight-right.clientHeight)<2&&left.clientWidth>120&&left.clientHeight>80,'alignment '+key);
@@ -85,7 +93,7 @@ function inspect(){
       right.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
       const angle=state().yaw;
       click('reset');check(state().zoom===1&&state().yaw!==angle,'reset');
-      click('simple');check(get('leftNote').hidden&&get('jpIpa').hidden,'simple');
+      click('simple');draw();check(get('leftEvent').hidden&&get('leftNote').hidden&&get('jpIpa').hidden,'simple');
       click('simple');click('mark');check(get('mark').getAttribute('aria-pressed')==='false','marks');
       click('start');await pauseFrame();await pauseFrame();
       check(state().playing&&state().phase>0,'play');
@@ -101,7 +109,7 @@ test('comparison atlas works at projector and mobile widths', {timeout:420000},a
   const chrome='/usr/bin/google-chrome';
   try{await access(chrome)}catch{return t.skip('Chrome unavailable')}
   const files=new Map();
-  for(const path of ['compare/index.html','compare/style.css','compare/viewer.js','compare/cases.js','assets/articulation.js','assets/kana.js','assets/phonetics.js']){
+  for(const path of ['compare/index.html','compare/style.css','compare/viewer.js','compare/cases.js','assets/articulation.js','assets/kana.js','assets/phonetics.js','assets/gesture.js']){
     let body=await readFile(new URL('../site/'+path,import.meta.url),'utf8');
     if(path==='compare/viewer.js')body+='\nwindow.paintComparison=paint;window.state=()=>({phase,playing,yaw,pitch,zoom,view});';
     if(path==='compare/index.html')body=body.replace('</body>','<script>('+inspect.toString()+')()</script></body>');

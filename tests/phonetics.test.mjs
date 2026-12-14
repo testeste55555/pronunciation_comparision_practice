@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {order,kana} from '../site/assets/kana.js';
 import {places,manners,related,phonetics} from '../site/assets/phonetics.js';
-import {cueFor} from '../site/assets/gesture.js';
+import {cueFor,symbols} from '../site/assets/gesture.js';
 
 test('all 139 illustrations have a consistent index or a vowel description',()=>{
   assert.equal(order.length,139);
@@ -59,4 +59,24 @@ test('both Pages layouts start in 3D and retain the old teacher screen',async()=
   }
   assert.match(await read('site/teacher.html'),/openLearnerButton/);
   assert.doesNotMatch(await read('site/atlas.html'),/teacher\.html|compare\//);
+});
+
+test('each gesture stop identifies its symbol and matches the selected moment',()=>{
+  for(const id of related()){
+    const cue=t=>cueFor(kana[id],phonetics[id],t);
+    const stops=cue(.5).stops;
+    for(const [time] of stops){
+      const s=cue(time);
+      assert.ok(symbols[s.event][1]&&s.label.includes('＝'),id);
+    }
+    assert.equal(cue(0).event,'before',id);
+    assert.ok(!symbols[cue(1).event][1],id);
+    if(kana[id].affricate)assert.deepEqual(stops.map(([t])=>cue(t).event),['seal','friction'],id);
+    if(phonetics[id].manner==='破裂音')assert.deepEqual(stops.map(([t])=>cue(t).event),['seal','burst'],id);
+  }
+  for(const [id,event] of Object.entries({hi:'friction',ha:'friction',fu:'friction',ra:'tap',ma:'nose',ya:'smooth'})){
+    assert.equal(cueFor(kana[id],phonetics[id],.5).event,event);
+  }
+  assert.equal(cueFor(kana.za,phonetics.za,.5,'za-fricative').event,'friction');
+  assert.equal(cueFor(kana.ra,phonetics.ra,.35,'trill').event,'trill');
 });

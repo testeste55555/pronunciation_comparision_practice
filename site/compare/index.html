@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>日本語発音の比較図鑑 ｜ 口の動きを見比べる</title>
 <meta name="description" content="日本語の発話で気づいた違いを、2つの3D口腔模型で確かめる教師用比較図鑑。調音の位置・接触・開放を同じ時間軸で観察できます。">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main>
@@ -28,11 +28,13 @@
 <div class="stage">
  <section class="pane alt">
   <div class="panel-title"><small id="leftTag">比較候補</small><strong id="altText"></strong><span id="altIpa"></span></div>
+  <div class="event" id="leftEvent"><canvas width="144" height="78" aria-hidden="true"></canvas><span></span></div>
   <canvas tabindex="0" id="left" aria-label="比較する形。ドラッグまたは矢印キーで左右を同時に回転"></canvas>
   <p id="leftNote"></p>
  </section>
  <section class="pane jp">
   <div class="panel-title"><small>共通語の例</small><strong id="target"></strong><span id="jpIpa"></span></div>
+  <div class="event" id="rightEvent"><canvas width="144" height="78" aria-hidden="true"></canvas><span></span></div>
   <canvas tabindex="0" id="right" aria-label="日本語の目標例。ドラッグまたは矢印キーで左右を同時に回転"></canvas>
   <p id="rightNote"></p>
  </section>
@@ -56,10 +58,12 @@
  <p id="context"></p><p id="note"></p><p id="region"></p>
  <h3>調音の違い</h3><p id="explain"></p>
  <h3>操作</h3>
- <p>本人の発話を聞き、近い例がある場合に選びます。左右のどちらをドラッグしても一緒に回転します。「戻す」で視点と倍率を初期化します。点線は観察位置です。</p>
+ <p>本人の発話を聞き、近い例がある場合に選びます。左右のどちらをドラッグしても一緒に回転します。「戻す」で視点と倍率を初期化します。点線の円は観察位置、水色の帯はすきまです。</p>
  <p>音声ボタンでは日本語の単語録音を原速で再生します。ボタンが2つある場合、左から各模型に対応する別の単語です。模型は観察用のスロー再生です。実測の時間や学習者本人の動きは示していません。</p>
+ <h3>記号の見方</h3><div id="eventKey"></div>
+ <p>「目印」で記号と模型の目印を一緒に隠せます。</p>
  <h3>参照資料</h3><ul id="sources"></ul>
  <p>教師の検討用・未監修。母語による個人の発音判定や採点はできません。マイクや録音の送信は使用しません。</p>
 </dialog>
-<script type="module" src="viewer.js?v=1"></script>
+<script type="module" src="viewer.js?v=2"></script>
 </body></html>

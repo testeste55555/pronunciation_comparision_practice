@@ -71,7 +71,17 @@ function inspect(){
           check(get('symbol').textContent.length>=3,'IPA '+id);
           check(get('summary').scrollWidth<=get('summary').clientWidth+1,'summary '+id);
           if(!vocal){
-            fit(get('effect'));
+            fit(get('effect'));fit(get('cueHelp'));
+            check(get('effectLabel').textContent.includes('＝'),'symbol label '+id);
+            check(get('effectLabel').scrollWidth<=get('effect').clientWidth,'wide key '+id);
+            check(get('cueTools').scrollWidth<=get('cueTools').clientWidth+1,'wide controls '+id);
+            if(window.meta[id].affricate||id==='ta'||id==='q'){
+              check(get('effect').dataset.event==='seal','closure '+id);
+              get('cueNext').click();
+              check(get('effect').dataset.event===(window.meta[id].affricate?'friction':'burst'),'release '+id);
+              get('cueFirst').click();
+              check(get('phase').value==='50','back to closure '+id);
+            }
             const data=get('effectCanvas').getContext('2d').getImageData(0,0,336,136).data;
             check(data.some((x,i)=>i%4===3&&x!==0),'missing diagram '+id);
           }
@@ -102,7 +112,10 @@ function inspect(){
         get('otherFacet').value='硬口蓋';get('otherFacet').dispatchEvent(new Event('change'));
         check(ids()==='hi,hya,hyu,hyo','intersect');
         sound('hi').click();check(get('effect').dataset.mode==='摩擦音','oral diagram');
-        click('effect');check(get('effectCanvas').hidden,'effect off');click('effect');
+        click('cueHelp');
+        check(get('cueKey').open&&get('keyList').firstElementChild.textContent.includes('波線'),'legend');
+        click('keyClose');click('effect');
+        check(get('effectCanvas').hidden&&!get('cueTools').getClientRects().length,'effect off');click('effect');
         click('terms');check(get('summary').hidden,'terms off');click('terms');
         click('byPlace');facet('両唇');check(!sound('fu').hidden&&sound('hi').hidden,'labials');
         sound('fu').click();check(get('effect').dataset.mode==='lips','lip diagram');
