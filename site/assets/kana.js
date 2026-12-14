@@ -107,15 +107,47 @@ const rows=[
   ["pyo","ぴょ","pʲ","o","はっぴょう",true],
   ["q","っ","Q","e","きって",true],
   ["long","ー","L","i","びーだま",true],
-  ["vu","ゔ","B","u","でじゃゔ",false]
+  ["vu","ゔ","B","u","でじゃゔ",false],
+  ["she","しぇ","sh","e","しぇふ",false],
+  ["je","じぇ","j","e","じぇる",false],
+  ["che","ちぇ","ch","e","ちぇっく",false],
+  ["tsa","つぁ","ts","a","もーつぁると",false],
+  ["tse","つぇ","ts","e","ふぃれんつぇ",false],
+  ["tso","つぉ","ts","o","かんつぉーね",false],
+  ["ti","てぃ","t","i","てぃっしゅ",false],
+  ["dhi","でぃ","d","i","でぃすく",false],
+  ["fa","ふぁ","f","a","ふぁいる",false],
+  ["fi","ふぃ","f","i","ふぃるたー",false],
+  ["fe","ふぇ","f","e","えっふぇるとう",true],
+  ["fo","ふぉ","f","o","ふぉーくりふと",false],
+  ["dyu","でゅ","dʲ","u","でゅえっと",false],
+  ["ye","いぇ","y","e","いぇーる",false],
+  ["wi","うぃ","w","i","うぃんどう",false],
+  ["we","うぇ","w","e","うぇぶ",false],
+  ["who","うぉ","w","o","うぉーたー",false],
+  ["kwa","くぁ","kw","a","くぁるてっと",false],
+  ["kwi","くぃ","kw","i","くぃんてっと",false],
+  ["kwe","くぇ","kw","e","くぇすちょん",false],
+  ["kwo","くぉ","kw","o","くぉーつ",false],
+  ["gwa","ぐぁ","gw","a","ぐぁむ",false],
+  ["tsi","つぃ","ts","i","てぃつぃあーの",false],
+  ["tu","とぅ","t","u","とぅーるーず",false],
+  ["dhu","どぅ","d","u","ひんどぅー",false],
+  ["va","ゔぁ","b","a","ゔぁいおりん",false],
+  ["vi","ゔぃ","bʲ","i","ゔぃーなす",false],
+  ["ve","ゔぇ","b","e","ゔぇーる",false],
+  ["vo","ゔぉ","b","o","ゔぉーかる",false],
+  ["tyu","てゅ","tʲ","u","てゅーば",false],
+  ["fyu","ふゅ","fʲ","u","ふゅーじょん",false],
+  ["vyu","ゔゅ","bʲ","u","いんたゔゅー",false]
 ];
 export const order=rows.map(row=>row[0]);
 export const kana=Object.fromEntries(rows.map(([id,label,onset,v,word,recorded],i)=>{
   const pal=onset.endsWith('ʲ'),type=pal?onset.slice(0,-1):onset;
-  return [id,{id,label,type,pal,v,word,recorded,group:i<46?0:i<71?1:i<104?2:3,
+  return [id,{id,label,type,pal,v,word,recorded,group:i<46?0:i<71?1:i<104?2:i<107?3:4,
     affricate:['ch','ts','z','j'].includes(type),
     lips:['m','b','p','f','B','w'].includes(type)||id==='o'||id==='wo',
     nasal:['m','n','ny','N'].includes(type),
-    back:['k','g','N'].includes(type)}];
+    back:['k','g','N','kw','gw'].includes(type)}];
 }));
 export const asKatakana=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));

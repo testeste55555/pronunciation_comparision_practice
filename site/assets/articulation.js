@@ -1,4 +1,4 @@
-import {kana,order} from './kana.js?v=11';
+import {kana,order} from './kana.js?v=12';
 // All dimensions are illustrative model units. X posterior, Y superior, Z lateral.
 // See docs/ARTICULATION_3D.md. These coordinates are not traced patient data.
 const pi=Math.PI, {sin,cos,abs,exp,sqrt,min,max}=Math;
@@ -116,6 +116,8 @@ function buildTargets({type,pal,v}){
   const vowel=vowels[v];
   let target={
     k:pal?contact.ky:contact.k,g:pal?contact.ky:contact.k,
+    kw:{...contact.k,gap:4,round:.85},gw:{...contact.k,gap:4,round:.85},
+    f:{shape:keys.fu.hold,gap:2.9,jaw:5,round:1},
     s:contact.s,sh:contact.sh,n:contact.n,ny:contact.ny,
     t:consonants.ta[0],d:consonants.ta[0],m:consonants.ma[0],
     p:contact.stop,b:contact.stop,B:contact.stop,y:contact.y,w:contact.w,r:contact.r,
@@ -126,9 +128,9 @@ function buildTargets({type,pal,v}){
     const [seal,,release]=consonants[['ch','j'].includes(type)?'chi':'tsu'];
     return [seal,vowel,release];
   }
-  if(pal&&['r','m','b','p'].includes(type)){
+  if(pal&&['r','m','b','p','t','d','f'].includes(type)){
     const high=contact.y.shape;
-    target={...target,shape:target.shape.map((x,i)=>i<4&&type==='r'?x:high[i])};
+    target={...target,shape:target.shape.map((x,i)=>i<4&&['r','t','d'].includes(type)?x:high[i])};
   }
   return [target,type==='V'?rest:vowel];
 }

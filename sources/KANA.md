@@ -14,3 +14,9 @@
 | H | [国際交流基金バンコク日本文化センター掲載論文・ザ行の語頭と語中](https://ba.jpf.go.jp/wp-content/uploads/2025/08/05CHIBA.pdf#page=4) | ザ行は破擦音の一例。摩擦音として実現する場合もある。ぢ・づの語中例も同一動作とは限らない |
 
 既存の T01〜T06・P01・P05・P07・N07 と併用。録音を除き、追加文献はリンクと独自の要約のみ。個別話者の座標、図表、顔画像、動画、学習者の音声を新たに転載していない。
+
+## 検索用の番号と外来語
+
+- I　国立国語研究所 [rtMRIDB 解説書・付録1](https://rtmridb.ninjal.ac.jp/Introduction-to-the-rtMRIDB_v2-en.pdf#page=27) の MU1〜MU4 に同じ見出しがある場合の検索番号を検品表に付した。SER は収録材料の順番。[照合時の注意](ninjal/README.md) に従い、語中の条件と単独発話を区別する。
+- J　文化庁「外来語の表記」の[仮名表](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairai/honbun01.html)・[第1表の細則](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairai/honbun04.html)・[第2表の細則](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairai/honbun05.html)。細則にある組合せを対象とし、単独のヴは「ゔ」に割り当てた。表記の揺れを誤りと扱わない。任意の小書きの組合せや古い仮名は扱わない。
+- 外来音は B・D と既存の音形から構成した説明用の仮説。ティ・ディとトゥ・ドゥは破擦を加えずに開く。クァ類は舌の奥で閉じて唇を狭める。ファ類は「ふ」の両唇のすきまを用いる。ヴァ類はバ行に近い例を示す。外国語の原音や一人の話者の測定結果を表さない。特に合拗音、口蓋化、両唇の狭め方は個別に要確認。

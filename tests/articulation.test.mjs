@@ -33,10 +33,10 @@ for(const phase of kana[sound].affricate?[0,.25,.5,.7,.75,1]:[0,.25,.5,.75,1]){
 }
 return count;
 }
-test('2200 configurations have closed oriented meshes and valid GLB bounds',()=>{
-  assert.equal(check(anatomy,glb),2200);
+test('2864 configurations have closed oriented meshes and valid GLB bounds',()=>{
+  assert.equal(check(anatomy,glb),2864);
 });
-test('214 published models match generated geometry and render',async()=>{
+test('278 published models match generated geometry and render',async()=>{
   for(const sound of order)for(const cut of [true,false]){
     const bytes=await read('models/'+sound+(cut?'-section':'')+'.glb');
     const meshes=anatomy(sound,.5,cut),out=glb(meshes);
@@ -201,10 +201,10 @@ test('the comparison view separates midline closure and release without a marker
 });
 
 test('kana coverage, unique scripts and verifiable example words',async()=>{
-  assert.equal(order.length,107);
-  assert.deepEqual([0,1,2,3].map(i=>order.filter(id=>kana[id].group===i).length),[46,25,33,3]);
-  assert.equal(new Set(order.map(id=>asKatakana(kana[id].label))).size,107);
-  assert.equal(order.map(id=>kana[id].label).join(''),'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽきゃきゅきょしゃしゅしょちゃちゅちょにゃにゅにょひゃひゅひょみゃみゅみょりゃりゅりょぎゃぎゅぎょじゃじゅじょびゃびゅびょぴゃぴゅぴょっーゔ');
+  assert.equal(order.length,139);
+  assert.deepEqual([0,1,2,3,4].map(i=>order.filter(id=>kana[id].group===i).length),[46,25,33,3,32]);
+  assert.equal(new Set(order.map(id=>asKatakana(kana[id].label))).size,139);
+  assert.equal(order.map(id=>kana[id].label).join(''),'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽきゃきゅきょしゃしゅしょちゃちゅちょにゃにゅにょひゃひゅひょみゃみゅみょりゃりゅりょぎゃぎゅぎょじゃじゅじょびゃびゅびょぴゃぴゅぴょっーゔしぇじぇちぇつぁつぇつぉてぃでぃふぁふぃふぇふぉでゅいぇうぃうぇうぉくぁくぃくぇくぉぐぁつぃとぅどぅゔぁゔぃゔぇゔぉてゅふゅゔゅ');
   for(const id of order){
     const {label,word,recorded}=kana[id];
     assert.ok(word.includes(label),id);
@@ -237,7 +237,7 @@ test('oral targets, nasal route, release and context-dependent holds',()=>{
       if(back)assert.ok(x>38,id+' dorsal closure');
     }else assert.ok(gap>.4,id+' open');
     if(affricate)assert.ok(minimum(pose(id,.7))[1]>.5,id+' release');
-    if(!['V','r','sh','f'].includes(type))assert.deepEqual(tongue(pose(id,1)),tongue(pose(v)),id+' vowel');
+    if(!['a','i','u','e','o','wo','shi','ra','fu'].includes(id))assert.deepEqual(tongue(pose(id,1)),tongue(pose(v)),id+' vowel');
   }
   for(const [x,y] of [['o','wo'],['ji','di'],['zu','du'],['ba','pa'],['ka','ga'],['vu','bu']]){
     for(const t of [0,.5,.7,1])assert.deepEqual(pose(x,t).map(m=>m.p),pose(y,t).map(m=>m.p),x+y);

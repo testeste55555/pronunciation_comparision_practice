@@ -35,13 +35,13 @@ function inspect(){
       get('currentSound').click();
       check(get('soundPicker').open,'picker');
       const options=[...document.querySelectorAll('[data-sound]')];
-      check(options.length===107,'coverage');
+      check(options.length===139,'coverage');
       const group=i=>document.querySelector('button[data-group="'+i+'"]').click();
       const sound=id=>document.querySelector('[data-sound="'+id+'"]');
-      for(let i=0;i<4;i++){
+      for(let i=0;i<5;i++){
         group(i);
         const shown=options.filter(b=>!b.hidden);
-        check(shown.length===[46,25,33,3][i],'group count '+i);
+        check(shown.length===[46,25,33,3,32][i],'group count '+i);
         for(const b of shown){
           b.scrollIntoView({block:'nearest'});fit(b);
           check(b.scrollWidth<=b.clientWidth+1,'clipped '+b.dataset.sound);
@@ -79,7 +79,10 @@ function inspect(){
         }
       }
       const click=id=>get(id).click();
-      if(batch<2){await report('passed');return}
+      if(batch<3){await report('passed');return}
+      click('currentSound');group(4);sound('fo').click();
+      check(get('kana').textContent==='フォ'&&get('example').textContent.includes('フォークリフト'),'loan word');
+      click('currentSound');group(4);sound('vyu').click();
       click('nextSound');check(get('kana').textContent==='あ','last wraps');
       click('currentSound');click('scriptMode');group(2);sound('kya').click();
       check(get('kana').textContent==='キャ','katakana');
@@ -172,7 +175,7 @@ test('atlas controls and stage fit a projector and phone', {timeout:420000},asyn
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
-    for(const size of ['1280,720','1024,768','390,844'])for(let batch=0;batch<3;batch++){
+    for(const size of ['1280,720','1024,768','390,844'])for(let batch=0;batch<4;batch++){
       const completed=new Promise(resolve=>{finish=resolve});
       const child=execFile(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-gpu','--window-size='+size,'http://127.0.0.1:'+server.address().port+'/atlas.html?batch='+batch+'#fu'],{timeout:130000},err=>finish(err?.message||'early exit'));
       try{

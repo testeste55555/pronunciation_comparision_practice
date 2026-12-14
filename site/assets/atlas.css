@@ -175,10 +175,10 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
 .pickerTools button{flex:1;min-height:40px}
 #pairs{margin:8px 0}
 #pairs button{font-size:19px;min-height:42px}
-#groups{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+#groups{display:grid;grid-template-columns:1fr 1fr 1fr 1.35fr 1fr;gap:4px;margin:8px 0}
 #groups button{padding:3px;font-size:16px;white-space:nowrap}
 #soundGrid{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
-#soundGrid[data-group="2"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+#soundGrid[data-group="2"],#soundGrid[data-group="4"]{grid-template-columns:repeat(6,minmax(0,1fr))}
 #soundGrid[data-group="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 #soundGrid button{font-size:clamp(22px,4vw,29px);min-height:clamp(42px,7vh,60px);line-height:1.2}
 #soundGrid button[data-first=true]{outline:3px solid #ffda94;outline-offset:-3px;color:#ffda94;background:#23405a}
@@ -193,7 +193,7 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
  #soundPicker{padding-inline:9px}
  #groups button{font-size:13px}
  #soundGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- #soundGrid[data-group="2"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #soundGrid[data-group="2"],#soundGrid[data-group="4"]{grid-template-columns:repeat(3,minmax(0,1fr))}
  #soundGrid button{min-height:41px}
  #currentSound{padding-inline:4px}
  #currentSound[data-wide=true]{font-size:18px}
@@ -203,3 +203,5 @@ summary{cursor:pointer;font-weight:600;margin-bottom:10px}
 }
 @media(max-width:380px){#groups button{font-size:11px}.pickerTools button{font-size:14px}}
 @media(max-width:570px){#hear{font-size:14px;padding:4px}}
+
+@media(max-width:365px){#groups{gap:2px}#groups button{padding-inline:1px}}
